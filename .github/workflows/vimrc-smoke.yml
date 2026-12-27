@@ -303,7 +303,7 @@ jobs:
           if search('Vim info file: disabled', 'n') == 0
             cquit
           endif
-          if &backup || &writebackup || &swapfile || &undofile
+          if get(g:, "netrw_dirhistmax", 10) != 0 || &backup || &writebackup || &swapfile || &undofile
             cquit
           endif
           if exists('&viminfo') && !empty(&viminfo)
@@ -371,3 +371,9 @@ jobs:
               --cmd "let g:corporate_safe_no_local_state = 1" \
               -Nu "$PWD/.vimrc" -n -es -i NONE \
               -S build-temp/check-optouts.vim
+
+      - name: Check help, search history and session deletion across exit
+        run: |
+          export HOME="$PWD/build-temp/usability"
+          vim --cmd 'let g:corporate_safe_timeoutlen=450' -Nu "$PWD/.vimrc" -n -es -i NONE -S tests/usability.vim
+          test -z "$(find "$HOME/.vim/sessions" -name '*.vim')"

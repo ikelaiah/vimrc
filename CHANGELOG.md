@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-27
+
+### Fixed
+
+- Deleting a session pauses exit saving until the next manual save.
+- Search, Git and legacy lists now retain descriptive titles and separate quickfix history entries.
+- Minimal local state disables netrw directory history.
+
+### Usability
+
+- Added contextual help, configurable mapping timeout and full-build checks for Vim 8.2+.
+- Documented reversible installation, offline use, troubleshooting and everyday workflows.
+
 ### Added
 
 - Added `Space qq` to toggle the quickfix window without changing the current result list.

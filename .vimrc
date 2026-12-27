@@ -4,11 +4,15 @@
 " ==========================================================
 
 set nocompatible
+if v:version < 802 || !has('quickfix') || !has('mksession') || !has('find_in_path') || !has('persistent_undo')
+    echoerr 'Corporate-Safe Vim requires Vim 8.2+ with +quickfix, +mksession, +find_in_path and +persistent_undo.'
+    finish
+endif
 if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '1.4.0'
+let g:corporate_safe_vim_version = '1.5.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -159,7 +163,7 @@ nnoremap <leader>/ :nohlsearch<CR>
 set updatetime=300
 set synmaxcol=240
 set hidden
-set timeoutlen=900
+let &timeoutlen = get(g:, 'corporate_safe_timeoutlen', 900)
 
 " ----------------------------------------------------------
 " Indentation
@@ -223,6 +227,7 @@ endif
 set diffopt+=vertical
 
 if get(g:, 'corporate_safe_no_local_state', 0)
+    let g:netrw_dirhistmax = 0
     set nobackup
     set nowritebackup
     set noswapfile
@@ -303,45 +308,27 @@ endif
 " ----------------------------------------------------------
 " Built-in help
 " ----------------------------------------------------------
-function! s:ShowHelp() abort
-    botright new
-    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted
-    file Corporate-Safe-Vim-Help
-    call setline(1, [
-        \ 'Corporate-Safe Vim Cheatsheet (Plugin-Free)',
-        \ 'Version ' . get(g:, 'corporate_safe_vim_version', 'unknown'),
+function! s:ShowHelp(topic) abort
+    let l:pages = {
+        \ '?': [
+        \ '  Space e    explorer       Space ff   find file',
+        \ '  Space g    search         Space w    save',
+        \ '  Space q    quit           Space x    save and quit',
+        \ '  ]q / [q    next / previous result',
+        \ '  Space qq   toggle results',
         \ '',
-        \ 'Start Here',
-        \ '  <Space>?     show this cheatsheet',
-        \ '  <Space>e     toggle project sidebar',
-        \ '  <Space>ff    find file in project path',
-        \ '  <Space>g     search project and open quickfix',
-        \ '  <Space>w     save current file',
-        \ '  ]q / [q      next / previous quickfix result',
-        \ '  <Space>qq    toggle quickfix results',
-        \ '',
-        \ 'Project Feel',
-        \ '  Auto sessions are on by default for folder opens like: vim .',
-        \ '  Session files live under the centralized Vim runtime directory.',
-        \ '  Use :CorporateSafeHealth to inspect paths, mappings, and opt-outs.',
-        \ '',
+        \ '  Space f?   files and code     Space G?   Git',
+        \ '  Space b?   buffers and splits Space c?   quickfix',
+        \ '  Space s?   sessions           Space t?   editing',
+        \ '  :CorporateSafeHealth   diagnostics',
+        \ ],
+        \ 'f': [
         \ 'Files',
         \ '  <Space>ff    find file in project path',
         \ '  <Space>e     toggle project explorer',
         \ '  <Space>fr    open recent file',
         \ '  <Space><Space> switch to alternate file',
         \ '  <Space>cd    local cwd to current file directory',
-        \ '',
-        \ 'Search',
-        \ '  <Space>g     search project',
-        \ '  <Space>fw    search word under cursor',
-        \ '  File glob examples: **/*, **/*.py, app/**/*.js',
-        \ '  ]q / [q      next / previous quickfix result',
-        \ '  <Space>co    open quickfix',
-        \ '  <Space>cc    close quickfix',
-        \ '  <Space>qq    toggle quickfix',
-        \ '  <Space>cw    open quickfix only when it has entries',
-        \ '  <Space>cn/cp newer / older quickfix list',
         \ '',
         \ 'Legacy Code',
         \ '  <Space>fo    current file function/class outline',
@@ -355,6 +342,21 @@ function! s:ShowHelp() abort
         \ '  <Space>ft    jump/select from Vim tags when a tags file exists',
         \ '  <Space>fH    tags health report',
         \ '',
+        \ ],
+        \ 'c': [
+        \ 'Search',
+        \ '  <Space>g     search project',
+        \ '  <Space>fw    search word under cursor',
+        \ '  File glob examples: **/*, **/*.py, app/**/*.js',
+        \ '  ]q / [q      next / previous quickfix result',
+        \ '  <Space>co    open quickfix',
+        \ '  <Space>cc    close quickfix',
+        \ '  <Space>qq    toggle quickfix',
+        \ '  <Space>cw    open quickfix only when it has entries',
+        \ '  <Space>cn/cp newer / older quickfix list',
+        \ '',
+        \ ],
+        \ 'G': [
         \ 'Git (optional, uses installed git only when invoked)',
         \ '  <Space>Gs    git status',
         \ '  <Space>Gq    changed files in quickfix',
@@ -372,6 +374,8 @@ function! s:ShowHelp() abort
         \ '  <Space>Gr    restore current file with confirmation',
         \ '  <Space>Gg    run a git command',
         \ '',
+        \ ],
+        \ 'b': [
         \ 'Buffers and Windows',
         \ '  <Space>bb    list buffers, then jump with :b',
         \ '  <Space>bn/bp next / previous buffer',
@@ -381,6 +385,8 @@ function! s:ShowHelp() abort
         \ '  <Space>\     vertical split',
         \ '  <Space>=     equalise windows',
         \ '',
+        \ ],
+        \ 't': [
         \ 'Editing',
         \ '  <Space>w     save',
         \ '  <Space>x     save and quit',
@@ -392,25 +398,25 @@ function! s:ShowHelp() abort
         \ '  <Space>z     toggle wrap',
         \ '  <Space>y/p   system clipboard when supported',
         \ '',
+        \ ],
+        \ 's': [
         \ 'Sessions',
         \ '  <Space>ss    save session',
         \ '  <Space>sr    restore session',
         \ '  <Space>sd    delete session',
         \ '',
-        \ 'Diagnostics',
-        \ '  :CorporateSafeHealth show configuration health',
-        \ '',
-        \ 'Useful Opt-Outs',
-        \ '  let g:corporate_safe_deep_find = 0       large repositories',
-        \ '  let g:corporate_safe_no_local_state = 1  sensitive folders',
-        \ '  let g:corporate_safe_auto_sessions = 0   no session restore/save',
-        \ '',
-        \ 'Runtime files',
-        \ '  Git Bash/Linux/macOS: ~/.vim/{backup,undo,swap,sessions}',
-        \ '  Native Windows Vim: ~/vimfiles/{backup,undo,swap,sessions}',
-        \ '',
-        \ 'Press q to close this help.'
-        \ ])
+        \ ],
+        \ }
+    if !get(b:, 'corporate_safe_help', 0)
+        botright new
+        setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted
+        let b:corporate_safe_help = 1
+    endif
+    setlocal modifiable
+    silent %delete _
+    call setline(1, ['Corporate-Safe Vim Cheatsheet ' . g:corporate_safe_vim_version,
+        \ 'q closes help    Space ? returns to the index', ''] + l:pages[a:topic])
+    normal! gg
     nnoremap <buffer> q :close<CR>
     setlocal nomodifiable nomodified
 endfunction
@@ -598,6 +604,7 @@ function! s:ShowHealth() abort
         \ '  Current session root: ' . fnamemodify(s:CurrentSessionRoot(), ':~'),
         \ '  Current session file: ' . (empty(l:session_file) ? 'unavailable' : fnamemodify(l:session_file, ':~')),
         \ '  Session file exists: ' . s:YesNo(!empty(l:session_file) && filereadable(l:session_file)),
+        \ '  Mapping timeout (ms): ' . &timeoutlen,
         \ '  Last session save: ' . s:last_session_save_status,
         \ '  Last session restore: ' . s:last_session_restore_status,
         \ '',
@@ -616,7 +623,10 @@ function! s:ShowHealth() abort
     setlocal nomodifiable nomodified
 endfunction
 
-nnoremap <leader>? :call <SID>ShowHelp()<CR>
+nnoremap <leader>? :call <SID>ShowHelp('?')<CR>
+for s:topic in ['f', 'G', 'b', 'c', 's', 't']
+    execute 'nnoremap <leader>' . s:topic . '? :call <SID>ShowHelp(' . string(s:topic) . ')<CR>'
+endfor
 command! CorporateSafeHealth call <SID>ShowHealth()
 
 " ----------------------------------------------------------
@@ -714,11 +724,7 @@ function! s:SearchGlobSafe(glob) abort
 endfunction
 
 function! s:SetQuickfixList(items, title) abort
-    try
-        call setqflist(a:items, 'r', {'title': a:title})
-    catch
-        call setqflist(a:items, 'r')
-    endtry
+    call setqflist([], ' ', {'items': a:items, 'title': a:title})
 endfunction
 
 function! s:ProjectGrep(pattern, glob) abort
@@ -727,7 +733,11 @@ function! s:ProjectGrep(pattern, glob) abort
         echo 'Project search cancelled'
         return
     endif
-    let l:glob = empty(a:glob) ? get(g:, 'corporate_safe_search_glob', '**/*') : a:glob
+    if empty(a:glob)
+        echo 'Project search cancelled'
+        return
+    endif
+    let l:glob = a:glob
     if !s:SearchGlobSafe(l:glob)
         return
     endif
@@ -746,19 +756,19 @@ function! s:ProjectGrep(pattern, glob) abort
         return
     endtry
 
-    call s:SetQuickfixList(getqflist(), 'Project search: ' . l:pattern . ' in ' . l:glob)
+    call setqflist([], 'a', {'title': 'Project search: ' . l:pattern . ' in ' . l:glob})
     copen
     wincmd p
     echom 'Project search matches: ' . len(getqflist()) . ' in ' . l:glob
 endfunction
 
 function! s:PromptProjectGrep() abort
-    let l:pattern = input('Project grep: ', expand('<cword>'))
+    let l:pattern = input('Vim pattern (empty cancels): ', expand('<cword>'))
     if empty(l:pattern)
         call s:ProjectGrep('', '')
         return
     endif
-    let l:glob = input('File glob: ', get(g:, 'corporate_safe_search_glob', '**/*'))
+    let l:glob = input('Files (e.g. **/*.py): ', get(g:, 'corporate_safe_search_glob', '**/*'))
     call s:ProjectGrep(l:pattern, l:glob)
 endfunction
 
@@ -768,7 +778,7 @@ function! s:ProjectGrepWord() abort
         echo 'No word under cursor'
         return
     endif
-    let l:glob = input('File glob: ', get(g:, 'corporate_safe_search_glob', '**/*'))
+    let l:glob = input('Files (e.g. **/*.py): ', get(g:, 'corporate_safe_search_glob', '**/*'))
     call s:ProjectGrep('\<' . escape(l:word, '\.*$^~[]') . '\>', l:glob)
 endfunction
 
@@ -875,7 +885,7 @@ function! s:LegacyDefaultGlob() abort
 endfunction
 
 function! s:LegacyPromptGlob() abort
-    let l:glob = input('File glob: ', s:LegacyDefaultGlob())
+    let l:glob = input('Files (e.g. **/*.py): ', s:LegacyDefaultGlob())
     if empty(l:glob)
         echo 'Legacy search cancelled'
         return ''
@@ -1214,38 +1224,26 @@ function! s:DecorateQuickfixItems(items, kind, type) abort
 endfunction
 
 function! s:CollectVimgrepItems(patterns, glob, kind, type) abort
-    let l:items = []
-    for l:pattern in a:patterns
-        try
-            execute 'silent vimgrep /' . escape(l:pattern, '/') . '/gj ' . a:glob
-        catch /^Vim\%((\a\+)\)\=:E480/
-            continue
-        catch
-            echohl ErrorMsg
-            echom v:exception
-            echohl None
-            return []
-        endtry
-        call extend(l:items, s:DecorateQuickfixItems(getqflist(), a:kind, a:type))
-    endfor
-    return s:DedupQuickfixItems(l:items)
+    let l:specs = map(copy(a:patterns), "{'pattern': v:val, 'kind': a:kind}")
+    return s:CollectLegacyPatternItems(l:specs, a:glob, a:type)
 endfunction
 
 function! s:CollectLegacyPatternItems(specs, glob, type) abort
+    " Intermediate searches should never consume the user's quickfix history.
     let l:items = []
-    for l:spec in a:specs
-        try
-            execute 'silent vimgrep /' . escape(l:spec.pattern, '/') . '/gj ' . a:glob
-        catch /^Vim\%((\a\+)\)\=:E480/
-            continue
-        catch
-            echohl ErrorMsg
-            echom v:exception
-            echohl None
-            return []
-        endtry
-        call extend(l:items, s:DecorateQuickfixItems(getqflist(), l:spec.kind, a:type))
-    endfor
+    noautocmd keepalt botright 1new
+    try
+        for l:spec in a:specs
+            try
+                execute 'silent lvimgrep /' . escape(l:spec.pattern, '/') . '/gj ' . a:glob
+            catch /^Vim\%((\a\+)\)\=:E480/
+                continue
+            endtry
+            call extend(l:items, s:DecorateQuickfixItems(getloclist(0), l:spec.kind, a:type))
+        endfor
+    finally
+        noautocmd close!
+    endtry
     return s:DedupQuickfixItems(l:items)
 endfunction
 
@@ -2017,6 +2015,7 @@ set sessionoptions=buffers,curdir,folds,tabpages,winsize,winpos
 
 let s:auto_session_root = ''
 let s:startup_root = ''
+let s:deleted_session = ''
 let s:last_session_save_status = 'not saved yet'
 let s:last_session_restore_status = 'not restored yet'
 
@@ -2101,6 +2100,10 @@ function! s:CloseProjectExplorer(winnr) abort
 endfunction
 
 function! s:OpenProjectExplorer() abort
+    if !exists(":Lexplore")
+        echom "Explorer unavailable. Install the bundled netrw runtime or use Space ff."
+        return
+    endif
     let l:explorer = s:FindProjectExplorerWindow()
     if l:explorer > 0
         call s:CloseProjectExplorer(l:explorer)
@@ -2266,6 +2269,7 @@ function! s:SaveCurrentSession(force_for_exit) abort
         return
     endtry
     let v:this_session = l:session_file
+    let s:deleted_session = ''
     let s:last_session_save_status = 'saved: ' . fnamemodify(l:session_file, ':~')
     if !a:force_for_exit
         echom 'Session saved: ' . fnamemodify(s:CurrentSessionRoot(), ':~')
@@ -2309,7 +2313,9 @@ function! s:DeleteCurrentSession() abort
     endif
     let l:session_file = s:CurrentSessionFile()
     if delete(l:session_file) == 0
-        echom 'Session deleted: ' . fnamemodify(s:CurrentSessionRoot(), ':~')
+        let s:deleted_session = l:session_file
+        let s:last_session_save_status = 'deleted, auto-save paused until manual save'
+        echom 'Session deleted (Space ss resumes saving): ' . fnamemodify(s:CurrentSessionRoot(), ':~')
         return
     endif
     echom 'No session file to delete for: ' . fnamemodify(s:CurrentSessionRoot(), ':~')
@@ -2332,7 +2338,9 @@ function! s:MaybeSaveAutoSession() abort
     if empty(s:auto_session_root)
         let s:auto_session_root = s:SessionRootFromStartup()
     endif
-    call s:SaveCurrentSession(1)
+    if empty(s:deleted_session) || s:deleted_session !=# s:CurrentSessionFile()
+        call s:SaveCurrentSession(1)
+    endif
 endfunction
 
 augroup ProjectRoot
