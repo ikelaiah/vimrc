@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-27
+
+- Use `Space fC` to find likely call sites while keeping `Space fc` for all references.
+- Step between definitions with `Space fn` and `Space fp` without replacing quickfix results.
+- Press Enter on inspection results to open the source in the report split.
+- Reduce false positives from member access and empty argument calls in language heuristics.
+
 ## [1.6.0] - 2026-12-27
 
 - Find definitions with one project scan and apply language rules only to matching lines.

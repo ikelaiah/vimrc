@@ -381,3 +381,7 @@ jobs:
       - name: Check scoped lookup, limited search and definition filtering
         run: |
           HOME="$PWD/build-temp/perf-test" vim --cmd "let g:corporate_safe_find_path='demo/**'" -Nu "$PWD/.vimrc" -es -i NONE -S tests/performance.vim
+
+      - name: Check call sites, local definition movement and report jumps
+        run: |
+          HOME="$PWD/build-temp/navigation-test" vim -Nu "$PWD/.vimrc" -es -i NONE -S tests/navigation.vim
