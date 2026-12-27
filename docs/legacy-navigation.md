@@ -1,4 +1,4 @@
-### Legacy Code Navigation
+# Legacy Code Navigation
 
 These mappings are intentionally heuristic. They are meant to help you orient yourself in old codebases when plugins, language servers, ripgrep, and ctags are not available.
 
@@ -6,7 +6,10 @@ These mappings are intentionally heuristic. They are meant to help you orient yo
 | ------ | ------------------ |
 | Current file function/class outline | `Space fo` or `:CorporateSafeOutline` |
 | Likely definition for a symbol | `Space fd` or `:CorporateSafeDefinitions {name}` |
-| Callers/references for a symbol | `Space fc` or `:CorporateSafeReferences {name}` |
+| Next definition in file | `Space fn` or `:CorporateSafeNextDefinition` |
+| Previous definition in file | `Space fp` or `:CorporateSafePreviousDefinition` |
+| Likely call sites | `Space fC` or `:CorporateSafeCallSites {name}` |
+| References for a symbol | `Space fc` or `:CorporateSafeReferences {name}` |
 | Combined symbol flow | `Space fF` or `:CorporateSafeFlow {name}` |
 | Outgoing calls from current function | `Space fO` or `:CorporateSafeOutgoing` |
 | Symbol inspection report | `Space fI` or `:CorporateSafeInspect {name}` |
@@ -29,7 +32,25 @@ let g:corporate_safe_legacy_glob = 'src/**/*'
 
 Vim tag navigation is enabled with `set tags=./tags;,tags;`, so Vim searches for `tags` files from the current file upward. This configuration does not require or generate ctags; `Space ft` only becomes useful if your environment already provides an approved tags file.
 
-#### Legacy Investigation Tutorial
+## Trace a call
+
+Open `demo/example.py` from the repository root. Place the cursor on
+`calculate_total`, press `Space fC`, accept the name and replace the glob
+with `demo/*.py`. The list points to the invocation on line 6. Use
+`Space fc` for all mentions, including definitions and assignments.
+The older `:CorporateSafeCallers` alias still returns all references.
+
+The call-site filter looks for a name followed by an opening parenthesis.
+It skips common declarations and whole-line comments. Strings, inline
+comments and ambiguous language constructs can still match. Calls split
+across lines and calls without parentheses may be missed.
+
+Press `Space fI` and move to a definition, reference or outgoing call.
+Press Enter to open that location in the report split, leaving the original
+window in place. Use `Space fn` and `Space fp` for local movement without
+changing the quickfix list. These motions stop at the file boundaries.
+
+## Legacy Investigation Tutorial
 
 Use this workflow when you inherit a file and need to understand or inspect it without AI tools, plugins, or language servers:
 

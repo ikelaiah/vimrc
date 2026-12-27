@@ -12,7 +12,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '1.6.0'
+let g:corporate_safe_vim_version = '1.7.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -333,7 +333,9 @@ function! s:ShowHelp(topic) abort
         \ 'Legacy Code',
         \ '  <Space>fo    current file function/class outline',
         \ '  <Space>fd    find likely definition for symbol',
-        \ '  <Space>fc    find callers/references for symbol',
+        \ '  <Space>fc    find references for symbol',
+        \ '  <Space>fC    likely call sites',
+        \ '  <Space>fn/fp next / previous definition in this file',
         \ '  <Space>fF    combined symbol flow: definitions then references',
         \ '  <Space>fO    outgoing calls from current function',
         \ '  <Space>fI    inspect symbol: definitions, references, callees',
@@ -483,7 +485,9 @@ function! s:MappingLines() abort
         \ '  Legacy Code',
         \ '    <Space>fo       current file function/class outline',
         \ '    <Space>fd       find likely definition for symbol',
-        \ '    <Space>fc       find callers/references for symbol',
+        \ '    <Space>fc       find references for symbol',
+        \ '    <Space>fC       likely call sites',
+        \ '    <Space>fn/fp    next / previous definition in this file',
         \ '    <Space>fF       combined symbol flow',
         \ '    <Space>fO       outgoing calls from current function',
         \ '    <Space>fI       inspect symbol flow report',
@@ -947,7 +951,7 @@ function! s:LegacyStatementKeywordGuard() abort
     return '\%(\%(if\|for\|foreach\|while\|switch\|catch\|return\|throw\|sizeof\|typeof\|function\|def\|class\|new\|using\|include\|require\|print\|echo\)\>\)\@!'
 endfunction
 
-function! s:LegacyDefinitionPatterns(symbol) abort
+function! s:LegacyDefinitionPatterns(symbol, shell) abort
     let l:word = s:LegacySymbolPattern(a:symbol)
     let l:c_like_head = s:LegacyStatementKeywordGuard() . '\%(\k\+\s\+\)\{1,6}\%([*&]\s*\)*'
     return [
@@ -965,8 +969,8 @@ function! s:LegacyDefinitionPatterns(symbol) abort
         \ '\c^\s*function\s\+' . l:word,
         \ '\c^\s*program-id\.\s\+' . l:word,
         \ '\c^\s*' . l:word . '\s\+\%(section\|paragraph\)\.',
-        \ '\c^\s*' . l:word . '\.',
-        \ '^\s*\%(function\s\+\)\=' . l:word . '\s*()',
+        \ '\c^\s*' . l:word . '\.\s*$',
+        \ '^\s*\%(function\s\+\)\=' . l:word . '\s*()' . (a:shell ? '' : '\s*{'),
         \ '\c^\s*' . l:word . '\s*[:=]\s*\%(async\s\+\)\=function\>',
         \ '\c^\s*' . l:word . '\s*[:=]\s*\%(async\s\+\)\=.\{-}=>',
         \ '\c^\s*' . l:c_like_head . l:word . '\s*(.\{-})\s*\%({\|$\)',
@@ -989,8 +993,8 @@ function! s:LegacyOutlinePatterns() abort
         \ {'kind': 'abap', 'pattern': '\c^\s*\%(form\|method\|module\)\s\+\k\+'},
         \ {'kind': 'cobol-program', 'pattern': '\c^\s*program-id\.\s\+[A-Za-z0-9_-]\+'},
         \ {'kind': 'cobol-section', 'pattern': '\c^\s*[A-Za-z0-9_-]\+\s\+\%(section\|paragraph\)\.'},
-        \ {'kind': 'cobol-para', 'pattern': '\c^\s*[A-Za-z0-9_-]\+\.'},
-        \ {'kind': 'shell', 'pattern': '^\s*\%(function\s\+\)\=\k\+\s*()'},
+        \ {'kind': 'cobol-para', 'pattern': '\c^\s*[A-Za-z0-9_-]\+\.\s*$'},
+        \ {'kind': 'shell', 'pattern': '^\s*\%(function\s\+\)\=\k\+\s*()' . (&filetype =~# '^\%(sh\|bash\|zsh\)$' ? '' : '\s*{')},
         \ {'kind': 'js-prop', 'pattern': '\c^\s*\k\+\s*[:=]\s*\%(async\s\+\)\=function\>'},
         \ {'kind': 'js-arrow', 'pattern': '\c^\s*\k\+\s*[:=]\s*\%(async\s\+\)\=.\{-}=>'},
         \ {'kind': 'c-like', 'pattern': '\c^\s*' . l:c_like_head . '\k\+\s*(.\{-})\s*\%({\|$\)'},
@@ -1225,7 +1229,7 @@ function! s:DedupQuickfixItems(items) abort
 endfunction
 
 function! s:DecorateQuickfixItems(items, kind, type) abort
-    if empty(a:kind)
+    if empty(a:kind) || a:kind ==# 'call'
         return a:items
     endif
     let l:decorated = []
@@ -1240,7 +1244,8 @@ endfunction
 
 function! s:DefinitionItems(symbol, glob) abort
     " Scan the tree once. Check the language rules only on candidate lines.
-    let l:patterns = s:LegacyDefinitionPatterns(a:symbol)
+    let l:patterns = s:LegacyDefinitionPatterns(a:symbol, 0)
+    let l:shell_patterns = s:LegacyDefinitionPatterns(a:symbol, 1)
     let l:candidates = s:CollectVimgrepItems(['\c' . s:LegacySymbolPattern(a:symbol)], a:glob, '', 'D')
     let l:seen = {}
     let l:matches = []
@@ -1250,7 +1255,8 @@ function! s:DefinitionItems(symbol, glob) abort
             continue
         endif
         let l:seen[l:key] = 1
-        for l:pattern in l:patterns
+        let l:shell = bufname(l:item.bufnr) =~? '\.\%(sh\|bash\|zsh\|ksh\)$'
+        for l:pattern in (l:shell ? l:shell_patterns : l:patterns)
             if l:item.text =~# l:pattern
                 let l:item.col = 1
                 let l:item.type = "D"
@@ -1280,6 +1286,9 @@ function! s:CollectLegacyPatternItems(specs, glob, type) abort
                 execute 'silent lvimgrep /' . escape(l:spec.pattern, '/') . l:flags . a:glob
             catch /^Vim\%((\a\+)\)\=:E480/
                 continue
+            catch /^Vim\%((\a\+)\)\=:E\%(77\|479\)\>/
+                echom 'No matching files for ' . a:glob
+                return []
             endtry
             call extend(l:items, s:DecorateQuickfixItems(getloclist(0), l:spec.kind, a:type))
         endfor
@@ -1316,7 +1325,22 @@ function! s:QuickfixItemLocation(item) abort
     return l:name . ':' . get(a:item, 'lnum', 0)
 endfunction
 
-function! s:QuickfixReportLines(title, items, limit) abort
+function! s:JumpFromInspection() abort
+    let l:item = get(b:inspection_targets, line('.'), {})
+    if empty(l:item)
+        echo 'Move to a result line and press Enter'
+        return
+    endif
+    if !bufexists(l:item.bufnr)
+        echo 'Buffer no longer available. Run the inspection again.'
+        return
+    endif
+    execute 'buffer ' . l:item.bufnr
+    call cursor(l:item.lnum, l:item.col)
+    normal! zv
+endfunction
+
+function! s:QuickfixReportLines(title, items, limit, offset, targets) abort
     let l:lines = [a:title . ' (' . len(a:items) . ')']
     if empty(a:items)
         call add(l:lines, '  none')
@@ -1329,6 +1353,7 @@ function! s:QuickfixReportLines(title, items, limit) abort
             call add(l:lines, '  ... ' . (len(a:items) - a:limit) . ' more')
             break
         endif
+        let a:targets[a:offset + len(l:lines) + 1] = l:item
         call add(l:lines, '  ' . s:QuickfixItemLocation(l:item) . ': ' . get(l:item, 'text', ''))
     endfor
     return l:lines
@@ -1400,6 +1425,60 @@ function! s:LegacyReferences(arg) abort
     call s:ShowQuickfixItems(l:items, 'References for ' . l:symbol, 'No references found for: ' . l:symbol)
 endfunction
 
+function! s:LegacyCallSites(arg) abort
+    let l:symbol = s:LegacyResolveSymbol(a:arg, 'Called symbol')
+    if empty(l:symbol)
+        return
+    endif
+    let l:glob = s:LegacyResolveGlob(empty(a:arg))
+    if empty(l:glob)
+        return
+    endif
+
+    let l:pattern = s:LegacySymbolPattern(l:symbol) . '\s*('
+    " A bare name() can be a shell declaration or a call in other languages.
+    let l:definitions = s:LegacyDefinitionPatterns(l:symbol, 0)
+    let l:items = []
+    for l:item in s:CollectVimgrepItems([l:pattern], l:glob, 'call', 'C')
+        let l:text = l:item.text
+        if s:LegacyIsCommentLine(l:text)
+            continue
+        endif
+        " Exclude declarations, but keep later calls on the same line.
+        let l:declaration = 0
+        for l:rule in l:definitions
+            if l:text =~# l:rule && match(l:text, l:pattern) + 1 == l:item.col
+                let l:declaration = 1
+                break
+            endif
+        endfor
+        if !l:declaration
+            let l:item.type = 'C'
+            let l:item.text = '[call] ' . l:text
+            call add(l:items, l:item)
+        endif
+    endfor
+    call s:ShowQuickfixItems(l:items, 'Call sites for ' . l:symbol, 'No likely calls to ' . l:symbol)
+endfunction
+
+function! s:StepDefinition(direction) abort
+    let l:lnum = line('.') + a:direction
+    let l:rules = s:LegacyOutlinePatterns()
+    while l:lnum >= 1 && l:lnum <= line('$')
+        let l:text = getline(l:lnum)
+        for l:rule in l:rules
+            if l:text =~# l:rule.pattern
+                normal! m'
+                call cursor(l:lnum, match(l:text, '\S') + 1)
+                normal! zv
+                return
+            endif
+        endfor
+        let l:lnum += a:direction
+    endwhile
+    echo a:direction > 0 ? 'No later definition' : 'No earlier definition'
+endfunction
+
 function! s:LegacyFlow(arg) abort
     let l:symbol = s:LegacyResolveSymbol(a:arg, 'Flow symbol')
     if empty(l:symbol)
@@ -1456,6 +1535,7 @@ function! s:LegacyInspect(arg) abort
     let l:outgoing = s:LegacyOutgoingItemsForContext(l:context)
     let l:lines = [
         \ 'Legacy Symbol Inspection',
+        \ 'Enter opens a result in this split. Press q to close the report.',
         \ '',
         \ 'Symbol: ' . l:symbol,
         \ 'File glob: ' . l:glob,
@@ -1470,11 +1550,12 @@ function! s:LegacyInspect(arg) abort
             \ '',
             \ ])
     endif
-    call extend(l:lines, s:QuickfixReportLines('Likely definitions', l:definitions, 12))
+    let l:targets = {}
+    call extend(l:lines, s:QuickfixReportLines('Likely definitions', l:definitions, 12, len(l:lines), l:targets))
     call add(l:lines, '')
-    call extend(l:lines, s:QuickfixReportLines('References / callers', l:references, 20))
+    call extend(l:lines, s:QuickfixReportLines('References / callers', l:references, 20, len(l:lines), l:targets))
     call add(l:lines, '')
-    call extend(l:lines, s:QuickfixReportLines('Likely outgoing calls in current context', l:outgoing, 20))
+    call extend(l:lines, s:QuickfixReportLines('Likely outgoing calls in current context', l:outgoing, 20, len(l:lines), l:targets))
     call extend(l:lines, [
         \ '',
         \ 'Workflow',
@@ -1486,6 +1567,8 @@ function! s:LegacyInspect(arg) abort
         \ 'Press q to close this report.',
         \ ])
     call s:ShowLegacyScratch('Corporate-Safe-Legacy-Inspection', l:lines)
+    let b:inspection_targets = l:targets
+    nnoremap <silent> <buffer> <CR> :call <SID>JumpFromInspection()<CR>
 endfunction
 
 function! s:LegacyTodos(arg) abort
@@ -1578,6 +1661,9 @@ function! s:LegacyTagJump(arg) abort
     execute 'tjump ' . l:symbol
 endfunction
 
+command! -nargs=? CorporateSafeCallSites call <SID>LegacyCallSites(<q-args>)
+command! CorporateSafeNextDefinition call <SID>StepDefinition(1)
+command! CorporateSafePreviousDefinition call <SID>StepDefinition(-1)
 command! CorporateSafeOutline call <SID>LegacyOutline()
 command! -nargs=? CorporateSafeDefinitions call <SID>LegacyDefinitions(<q-args>)
 command! -nargs=? CorporateSafeReferences call <SID>LegacyReferences(<q-args>)
@@ -1590,6 +1676,9 @@ command! -nargs=? CorporateSafeHotspots call <SID>LegacyHotspots(<q-args>)
 command! -nargs=? CorporateSafeTag call <SID>LegacyTagJump(<q-args>)
 command! CorporateSafeTagsHealth call <SID>LegacyTagsHealth()
 
+nnoremap <leader>fC :CorporateSafeCallSites<CR>
+nnoremap <leader>fn :CorporateSafeNextDefinition<CR>
+nnoremap <leader>fp :CorporateSafePreviousDefinition<CR>
 nnoremap <leader>fo :call <SID>LegacyOutline()<CR>
 nnoremap <leader>fd :call <SID>LegacyDefinitions('')<CR>
 nnoremap <leader>fc :call <SID>LegacyReferences('')<CR>
