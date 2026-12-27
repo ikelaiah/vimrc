@@ -12,7 +12,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '1.5.0'
+let g:corporate_safe_vim_version = '1.6.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -191,7 +191,7 @@ augroup END
 " Built-in project file search
 " ----------------------------------------------------------
 if get(g:, 'corporate_safe_deep_find', 1)
-    set path+=**
+    let &path .= ',' . get(g:, 'corporate_safe_find_path', '**')
 endif
 set tags=./tags;,tags;
 
@@ -604,6 +604,8 @@ function! s:ShowHealth() abort
         \ '  Current session root: ' . fnamemodify(s:CurrentSessionRoot(), ':~'),
         \ '  Current session file: ' . (empty(l:session_file) ? 'unavailable' : fnamemodify(l:session_file, ':~')),
         \ '  Session file exists: ' . s:YesNo(!empty(l:session_file) && filereadable(l:session_file)),
+        \ '  File lookup path: ' . &path,
+        \ '  Project search limit (0 = unlimited): ' . get(g:, 'corporate_safe_search_limit', 0),
         \ '  Mapping timeout (ms): ' . &timeoutlen,
         \ '  Last session save: ' . s:last_session_save_status,
         \ '  Last session restore: ' . s:last_session_restore_status,
@@ -744,7 +746,9 @@ function! s:ProjectGrep(pattern, glob) abort
 
     let @/ = l:pattern
     try
-        execute 'silent vimgrep /' . escape(l:pattern, '/') . '/gj ' . l:glob
+        let l:limit = max([0, get(g:, 'corporate_safe_search_limit', 0)])
+        let l:count = l:limit ? string(l:limit + 1) : ''
+        execute 'silent ' . l:count . 'vimgrep /' . escape(l:pattern, '/') . '/gj ' . l:glob
     catch /^Vim\%((\a\+)\)\=:E480/
         cclose
         echom 'No project matches: ' . l:pattern . ' in ' . l:glob
@@ -756,10 +760,18 @@ function! s:ProjectGrep(pattern, glob) abort
         return
     endtry
 
-    call setqflist([], 'a', {'title': 'Project search: ' . l:pattern . ' in ' . l:glob})
+    let l:title = 'Project search: ' . l:pattern . ' in ' . l:glob
+    let l:size = getqflist({'size': 1}).size
+    let l:truncated = l:limit && l:size > l:limit
+    if l:truncated
+        let l:title .= ' (first ' . l:limit . ' matches)'
+        call setqflist([], 'r', {'title': l:title, 'items': getqflist()[:l:limit - 1]})
+    else
+        call setqflist([], 'a', {'title': l:title})
+    endif
     copen
     wincmd p
-    echom 'Project search matches: ' . len(getqflist()) . ' in ' . l:glob
+    echom l:truncated ? 'Showing first ' . l:limit . ' matches. Narrow the glob for more detail.' : 'Project search matches: ' . l:size . ' in ' . l:glob
 endfunction
 
 function! s:PromptProjectGrep() abort
@@ -1213,6 +1225,9 @@ function! s:DedupQuickfixItems(items) abort
 endfunction
 
 function! s:DecorateQuickfixItems(items, kind, type) abort
+    if empty(a:kind)
+        return a:items
+    endif
     let l:decorated = []
     for l:item in a:items
         let l:copy = copy(l:item)
@@ -1221,6 +1236,32 @@ function! s:DecorateQuickfixItems(items, kind, type) abort
         call add(l:decorated, l:copy)
     endfor
     return l:decorated
+endfunction
+
+function! s:DefinitionItems(symbol, glob) abort
+    " Scan the tree once. Check the language rules only on candidate lines.
+    let l:patterns = s:LegacyDefinitionPatterns(a:symbol)
+    let l:candidates = s:CollectVimgrepItems(['\c' . s:LegacySymbolPattern(a:symbol)], a:glob, '', 'D')
+    let l:seen = {}
+    let l:matches = []
+    for l:item in l:candidates
+        let l:key = s:QuickfixLineKey(l:item)
+        if has_key(l:seen, l:key)
+            continue
+        endif
+        let l:seen[l:key] = 1
+        for l:pattern in l:patterns
+            if l:item.text =~# l:pattern
+                let l:item.col = 1
+                let l:item.type = "D"
+                let l:item.end_col = matchend(l:item.text, l:pattern) + 1
+                let l:item.text = '[definition] ' . l:item.text
+                call add(l:matches, l:item)
+                break
+            endif
+        endfor
+    endfor
+    return l:matches
 endfunction
 
 function! s:CollectVimgrepItems(patterns, glob, kind, type) abort
@@ -1235,7 +1276,8 @@ function! s:CollectLegacyPatternItems(specs, glob, type) abort
     try
         for l:spec in a:specs
             try
-                execute 'silent lvimgrep /' . escape(l:spec.pattern, '/') . '/gj ' . a:glob
+                let l:flags = empty(l:spec.kind) ? '/j ' : '/gj '
+                execute 'silent lvimgrep /' . escape(l:spec.pattern, '/') . l:flags . a:glob
             catch /^Vim\%((\a\+)\)\=:E480/
                 continue
             endtry
@@ -1341,7 +1383,7 @@ function! s:LegacyDefinitions(arg) abort
     if empty(l:glob)
         return
     endif
-    let l:items = s:CollectVimgrepItems(s:LegacyDefinitionPatterns(l:symbol), l:glob, 'definition', 'D')
+    let l:items = s:DefinitionItems(l:symbol, l:glob)
     call s:ShowQuickfixItems(l:items, 'Likely definitions for ' . l:symbol, 'No likely definitions found for: ' . l:symbol)
 endfunction
 
@@ -1368,7 +1410,7 @@ function! s:LegacyFlow(arg) abort
         return
     endif
 
-    let l:definitions = s:CollectVimgrepItems(s:LegacyDefinitionPatterns(l:symbol), l:glob, 'definition', 'D')
+    let l:definitions = s:DefinitionItems(l:symbol, l:glob)
     let l:references = s:CollectVimgrepItems([s:LegacySymbolPattern(l:symbol)], l:glob, 'reference', 'R')
     let l:definition_lines = {}
     for l:item in l:definitions
@@ -1409,7 +1451,7 @@ function! s:LegacyInspect(arg) abort
     endif
 
     let l:context = s:LegacyCurrentContext()
-    let l:definitions = s:CollectVimgrepItems(s:LegacyDefinitionPatterns(l:symbol), l:glob, 'definition', 'D')
+    let l:definitions = s:DefinitionItems(l:symbol, l:glob)
     let l:references = s:CollectVimgrepItems([s:LegacySymbolPattern(l:symbol)], l:glob, 'reference', 'R')
     let l:outgoing = s:LegacyOutgoingItemsForContext(l:context)
     let l:lines = [

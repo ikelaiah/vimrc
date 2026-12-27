@@ -87,3 +87,24 @@ let g:corporate_safe_large_file_bytes = 5242880
 ```
 
 [Back to the overview](../README.md)
+
+## Large project search and profiling
+
+Keep deep find enabled and replace the unrestricted recursive path with
+a comma-separated Vim path. Limit interactive searches independently.
+
+```vim
+let g:corporate_safe_find_path = 'src/**,tests/**'
+let g:corporate_safe_search_limit = 500
+```
+
+The path is appended to Vim's normal lookup locations. Turning deep find
+off skips this addition. The limit applies to `Space g` and `Space fw`.
+Vim requests one extra match to detect truncation and labels partial results.
+Zero (the default) is unlimited. Narrow globs still matter for rare matches.
+Legacy scans use their own glob and remain complete.
+
+From the checkout root, run `bash tests/profile.sh` to record Vim's startup
+log in a fresh temporary home and time a 100-file definition lookup. The
+script verifies the result count. Compare repeated runs on the same machine
+and Vim build. Inspect the `sourcing .vimrc` line in the log for startup cost.

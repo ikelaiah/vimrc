@@ -377,3 +377,7 @@ jobs:
           export HOME="$PWD/build-temp/usability"
           vim --cmd 'let g:corporate_safe_timeoutlen=450' -Nu "$PWD/.vimrc" -n -es -i NONE -S tests/usability.vim
           test -z "$(find "$HOME/.vim/sessions" -name '*.vim')"
+
+      - name: Check scoped lookup, limited search and definition filtering
+        run: |
+          HOME="$PWD/build-temp/perf-test" vim --cmd "let g:corporate_safe_find_path='demo/**'" -Nu "$PWD/.vimrc" -es -i NONE -S tests/performance.vim

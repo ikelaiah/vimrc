@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-27
+
+- Find definitions with one project scan and apply language rules only to matching lines.
+- Scope recursive file lookup with `g:corporate_safe_find_path`.
+- Set `g:corporate_safe_search_limit` to cap interactive matches. Truncated lists are labeled.
+- Inspect effective settings in the health report and measure startup and lookup with `bash tests/profile.sh`.
+
 ## [1.5.0] - 2026-12-27
 
 ### Fixed
