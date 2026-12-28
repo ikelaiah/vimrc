@@ -12,7 +12,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '1.7.1'
+let g:corporate_safe_vim_version = '1.8.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -77,8 +77,12 @@ endif
 " ----------------------------------------------------------
 " Truecolor if supported
 " ----------------------------------------------------------
-if exists('&termguicolors')
-    silent! set termguicolors
+let s:ssh = !empty($SSH_CONNECTION) || !empty($SSH_TTY) || !empty($SSH_CLIENT)
+let s:rgb = $COLORTERM =~? '^\%(truecolor\|24bit\)$' || $TERM =~? '-direct$'
+            \ || (!s:ssh && !empty($WT_SESSION))
+let s:want_rgb = get(g:, 'corporate_safe_truecolor', s:rgb)
+if exists('&termguicolors') && !has('gui_running')
+    silent! let &termguicolors = s:want_rgb
 endif
 
 " ----------------------------------------------------------
@@ -204,9 +208,17 @@ set wildignore+=*/target/*
 " ----------------------------------------------------------
 " Clipboard
 " ----------------------------------------------------------
-if has("clipboard")
+function! s:ClipboardAvailable() abort
+    if !has('clipboard')
+        return 0
+    endif
+    return has('gui_running') || has('win32') || has('mac') || !empty($DISPLAY)
+                \ || (has('wayland_clipboard') && !empty($WAYLAND_DISPLAY))
+endfunction
+
+if s:ClipboardAvailable()
     if get(g:, 'corporate_safe_auto_clipboard', 0)
-        set clipboard=unnamed,unnamedplus
+        let &clipboard = has('unnamedplus') ? 'unnamed,unnamedplus' : 'unnamed'
     endif
     nnoremap <leader>y "+y
     vnoremap <leader>y "+y
@@ -450,7 +462,7 @@ function! s:NetrwStatus() abort
 endfunction
 
 function! s:ClipboardMappingStatus() abort
-    return has('clipboard') ? 'enabled' : 'unavailable'
+    return s:ClipboardAvailable() ? 'enabled' : 'unavailable'
 endfunction
 
 function! s:MappingLines() abort
@@ -540,7 +552,7 @@ function! s:MappingLines() abort
         \ '    <Space>ev       edit vimrc',
         \ '    <Space>sv       source vimrc',
         \ ]
-    if has('clipboard')
+    if s:ClipboardAvailable()
         call extend(l:lines, [
             \ '',
             \ '  Clipboard',
@@ -565,10 +577,14 @@ function! s:ShowHealth() abort
         \ '',
         \ 'Features',
         \ '  Clipboard: ' . s:YesNo(has('clipboard')),
+        \ '  SSH session: ' . s:YesNo(s:ssh),
+        \ '  Terminal: ' . (empty($TERM) ? 'unspecified' : $TERM),
+        \ '  Clipboard access: ' . (s:ClipboardAvailable() ? 'likely available' : 'unavailable or no display'),
         \ '  Clipboard mappings: ' . s:ClipboardMappingStatus(),
-        \ '  Automatic clipboard: ' . s:YesNo(has('clipboard') && get(g:, 'corporate_safe_auto_clipboard', 0)),
+        \ '  Automatic clipboard: ' . s:YesNo(s:ClipboardAvailable() && get(g:, 'corporate_safe_auto_clipboard', 0)),
         \ '  Git executable (optional): ' . s:GitExecutableStatus(),
         \ '  Git repository: ' . s:GitRootStatus(),
+        \ '  Truecolor requested: ' . s:YesNo(s:want_rgb),
         \ '  Truecolor option: ' . s:YesNo(exists('&termguicolors')),
         \ '  Truecolor enabled: ' . s:OptionStatus('&termguicolors', exists('&termguicolors') && &termguicolors),
         \ '  Netrw Lexplore: ' . s:NetrwStatus(),
@@ -607,9 +623,31 @@ function! s:ShowHealth() abort
         \ '  Last session save: ' . s:last_session_save_status,
         \ '  Last session restore: ' . s:last_session_restore_status,
         \ '',
-        \ 'Mappings',
         \ ]
-    call extend(l:lines, s:MappingLines())
+    let l:tips = ['Recommendations']
+    if !s:ClipboardAvailable()
+        call add(l:tips, '  Use Vim registers (y and p) when no system clipboard is available.')
+    endif
+    if !executable('git')
+        call add(l:tips, '  Git shortcuts need Git on PATH. Other workflows work offline.')
+    endif
+    if exists(':Lexplore') != 2
+        call add(l:tips, '  Check the bundled netrw runtime or use Space ff to find files.')
+    endif
+    if s:want_rgb && !has('gui_running') && (!exists('&termguicolors') || !&termguicolors)
+        call add(l:tips, '  Vim could not enable RGB on this console. Using standard terminal colors.')
+    elseif s:ssh && !s:want_rgb && !s:rgb
+        call add(l:tips, '  SSH terminal did not advertise RGB. Check COLORTERM before forcing truecolor.')
+    endif
+    if g:corporate_safe_no_local_state
+        call add(l:tips, '  Recovery is disabled. Write edits frequently.')
+    elseif index([s:backup_dir, s:swap_dir, s:undo_dir, s:session_dir], '') >= 0
+        call add(l:tips, '  Check write permissions under ' . s:state_root . ' and restart Vim.')
+    endif
+    if len(l:tips) == 1
+        call add(l:tips, '  No setup changes suggested.')
+    endif
+    call extend(l:lines, l:tips + ['', 'Mappings'] + s:MappingLines())
     call extend(l:lines, [
         \ '',
         \ 'Press q to close this health report.'
@@ -1816,17 +1854,18 @@ function! s:GitShell(args) abort
     execute '!git -C ' . shellescape(l:root) . ' ' . a:args
 endfunction
 
+function! s:SlashPath(path) abort
+    let l:path = substitute(a:path, '\\', '/', 'g')
+    return l:path ==# '/' || l:path =~# '^\a:/$' ? l:path : substitute(l:path, '/\+$', '', '')
+endfunction
+
 function! s:GitPathWithSlashes(path) abort
+    " Avoid resolving UNC paths through the local drive or dropping the share prefix.
+    if has('win32') && s:SlashPath(a:path) =~# '^//'
+        return s:SlashPath(a:path)
+    endif
     let l:path = fnamemodify(a:path, ':p')
-    if exists('*resolve')
-        let l:path = resolve(l:path)
-    endif
-    let l:path = simplify(l:path)
-    let l:path = substitute(l:path, '\\', '/', 'g')
-    if l:path !~# '^\a:/$' && l:path !=# '/'
-        let l:path = substitute(l:path, '/\+$', '', '')
-    endif
-    return l:path
+    return s:SlashPath(simplify(exists('*resolve') ? resolve(l:path) : l:path))
 endfunction
 
 function! s:GitRelativeFile() abort
@@ -1848,13 +1887,14 @@ function! s:GitRelativeFile() abort
     let l:root_path = s:GitPathWithSlashes(l:root)
     let l:file_cmp = (has('win32') || has('win64')) ? tolower(l:file_path) : l:file_path
     let l:root_cmp = (has('win32') || has('win64')) ? tolower(l:root_path) : l:root_path
-    if stridx(l:file_cmp, l:root_cmp . '/') != 0
+    let l:prefix = l:root_cmp =~# '/$' ? l:root_cmp : l:root_cmp . '/'
+    if stridx(l:file_cmp, l:prefix) != 0
         echohl WarningMsg
         echom 'Current file is outside the git repository root.'
         echohl None
         return ''
     endif
-    return strpart(l:file_path, strlen(l:root_path) + 1)
+    return strpart(l:file_path, strlen(l:prefix))
 endfunction
 
 function! s:GitStatus() abort
@@ -2181,15 +2221,7 @@ function! s:ShouldAutoSession() abort
 endfunction
 
 function! s:NormalizePath(path) abort
-    let l:path = fnamemodify(a:path, ':p')
-    if exists('*resolve')
-        let l:path = resolve(l:path)
-    endif
-    let l:path = simplify(l:path)
-    let l:path = substitute(l:path, '\\', '/', 'g')
-    if l:path !~# '^\a:/$' && l:path !=# '/'
-        let l:path = substitute(l:path, '/\+$', '', '')
-    endif
+    let l:path = s:GitPathWithSlashes(a:path)
     if has('win32') || has('win64')
         let l:path = tolower(l:path)
     endif

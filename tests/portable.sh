@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -eu
+root=$PWD
+sandbox=$(mktemp -d)
+export HOME="$sandbox/Home Space"
+export SSH_CONNECTION='192.0.2.1 22 192.0.2.2 22'
+mkdir -p "$HOME" "$sandbox/Work Space"
+cd "$sandbox/Work Space"
+vim --version | head -4
+for colors in '' truecolor; do
+  export COLORTERM="$colors"
+  vim -Nu "$root/.vimrc" -i NONE -es -V1 -S "$root/tests/portable.vim" || {
+    cat errors.txt || true
+    exit 1
+  }
+  grep -q passed result.txt
+  : >result.txt
+done
