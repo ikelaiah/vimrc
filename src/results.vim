@@ -74,6 +74,9 @@ function! s:SearchResults(stats) abort
     let l:rows = []
     for l:item in l:list.items
         let l:name = bufname(l:item.bufnr)
+        if empty(l:name) || !l:item.valid
+            continue
+        endif
         let l:files[l:name] = get(l:files, l:name, 0) + 1
         if a:stats
             let l:ext = fnamemodify(l:name, ':e')
@@ -82,7 +85,7 @@ function! s:SearchResults(stats) abort
         else
             let l:label = printf('%s:%d:%d  %s', l:name, l:item.lnum, l:item.col, l:item.text)
             call add(l:rows, {'label': l:label, 'path': fnamemodify(l:name, ':p'), 'lnum': l:item.lnum,
-                        \ 'col': l:item.col, 'width': max([1, get(l:item, 'end_col', 0) - l:item.col])})
+                        \ 'col': l:item.col, 'source_text': l:item.text, 'width': max([1, get(l:item, 'end_col', 0) - l:item.col])})
         endif
     endfor
     let l:title = printf('%s   %d matches in %d files%s', l:q.text, len(l:list.items), len(l:files),
