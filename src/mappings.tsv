@@ -1,0 +1,116 @@
+# Topic, mapping, description (tab-separated). Starred bindings also appear on the index.
+# A plus sign requires clipboard access. Topic headers supply the help and documentation titles.
+
+## ? Help
+?	nnoremap <leader>? :call <SID>ShowHelp('?')<CR>	Open shortcut index
+?	nnoremap <leader>P? :call <SID>ShowHelp('P')<CR>	Projects
+?	nnoremap <leader>f? :call <SID>ShowHelp('f')<CR>	Files and code
+?	nnoremap <leader>c? :call <SID>ShowHelp('c')<CR>	Search and quickfix
+?	nnoremap <leader>G? :call <SID>ShowHelp('G')<CR>	Git (optional)
+?	nnoremap <leader>b? :call <SID>ShowHelp('b')<CR>	Buffers and windows
+?	nnoremap <leader>t? :call <SID>ShowHelp('t')<CR>	Editing
+?	nnoremap <leader>s? :call <SID>ShowHelp('s')<CR>	Sessions
+
+## P Projects
+P	nnoremap <leader>Pf :CorporateSafeFiles<CR>	Browse files (use / to search)
+P	nnoremap <leader>Ps :CorporateSafeProjectSummary<CR>	Count files by extension
+P	nnoremap <leader>Pr :CorporateSafeRecentProjects<CR>	Browse recently saved projects
+P	nnoremap <leader>fm :CorporateSafeBookmarks<CR>	Bookmarks (set with mA to mZ)
+P	nnoremap <leader>fl :CorporateSafeLocations<CR>	Recent jumps in this project
+
+## f Files and code
+f	nnoremap <leader><leader> <C-^>	Switch to alternate file
+f	nnoremap <leader>cd :call <SID>ChangeToFileDir()<CR>	Local cwd to current file directory
+f*	nnoremap <silent> <leader>e :call <SID>OpenProjectExplorer()<CR>	Toggle sidebar
+f*	nnoremap <leader>ff :find<Space>	Find file in project path
+f	nnoremap <leader>fr :call <SID>OpenRecentFile()<CR>	Open recent file
+f	nnoremap <leader>fA :CorporateSafeInvestigate<CR>	Investigate enclosing function
+f	nnoremap <leader>fD :CorporateSafeDuplicates<CR>	Duplicate definitions of a symbol
+f	nnoremap <leader>fR :CorporateSafeReferenceSummary<CR>	Reference counts per file
+f	nnoremap <leader>fC :CorporateSafeCallSites<CR>	Likely call sites
+f	nnoremap <leader>fn :CorporateSafeNextDefinition<CR>	Next definition
+f	nnoremap <leader>fp :CorporateSafePreviousDefinition<CR>	Previous definition
+f	nnoremap <leader>fo :call <SID>LegacyOutline()<CR>	Current file function/class outline
+f	nnoremap <leader>fd :call <SID>LegacyDefinitions('')<CR>	Find likely definition for symbol
+f	nnoremap <leader>fc :call <SID>LegacyReferences('')<CR>	Find references for symbol
+f	nnoremap <leader>fF :call <SID>LegacyFlow('')<CR>	Combined symbol flow: definitions then references
+f	nnoremap <leader>fO :call <SID>LegacyOutgoingCalls()<CR>	Outgoing calls from current function
+f	nnoremap <leader>fI :call <SID>LegacyInspect('')<CR>	Inspect symbol: definitions, references, callees
+f	nnoremap <leader>fT :call <SID>LegacyTodosPrompt()<CR>	TODO/FIXME/HACK/BUG quickfix
+f	nnoremap <leader>fh :call <SID>LegacyHotspotsPrompt()<CR>	Legacy hotspot quickfix
+f	nnoremap <leader>ft :call <SID>LegacyTagJump('')<CR>	Jump/select from Vim tags when a tags file exists
+f	nnoremap <leader>fH :call <SID>LegacyTagsHealth()<CR>	Tags health report
+
+## c Search and quickfix
+c*	nnoremap <leader>g :call <SID>PromptProjectGrep()<CR>	Search project
+c	nnoremap <leader>fw :call <SID>ProjectGrepWord()<CR>	Search word under cursor
+c	nnoremap ]q :call <SID>QuickfixStep(1)<CR>	Next result
+c	nnoremap [q :call <SID>QuickfixStep(-1)<CR>	Previous result
+c	nnoremap <leader>co :copen<CR>	Open quickfix
+c	nnoremap <leader>cc :cclose<CR>	Close quickfix
+c	nnoremap <leader>qq :call <SID>QuickfixToggle()<CR>	Toggle quickfix
+c	nnoremap <leader>cw :call <SID>QuickfixWindow()<CR>	Open quickfix only when it has entries
+c	nnoremap <leader>cn :call <SID>QuickfixHistory(1)<CR>	Newer result list
+c	nnoremap <leader>cp :call <SID>QuickfixHistory(-1)<CR>	Older result list
+
+## G Git (optional)
+G	nnoremap <silent> <leader>Gs :call <SID>GitStatus()<CR>	Git status
+G	nnoremap <silent> <leader>Gq :call <SID>GitChangedFiles()<CR>	Changed files in quickfix
+G	nnoremap <silent> <leader>Gd :call <SID>GitDiffFile()<CR>	Diff current file
+G	nnoremap <silent> <leader>GD :call <SID>GitDiffStagedFile()<CR>	Staged diff for current file
+G	nnoremap <silent> <leader>Gl :call <SID>GitLog()<CR>	Recent log
+G	nnoremap <silent> <leader>Gb :call <SID>GitBlameFile()<CR>	Blame current file
+G	nnoremap <silent> <leader>Ga :call <SID>GitStageFile()<CR>	Stage current file
+G	nnoremap <silent> <leader>GA :call <SID>GitStageAll()<CR>	Stage all changes with confirmation
+G	nnoremap <silent> <leader>Gu :call <SID>GitUnstageFile()<CR>	Unstage current file
+G	nnoremap <silent> <leader>GU :call <SID>GitUnstageAll()<CR>	Unstage all changes with confirmation
+G	nnoremap <silent> <leader>Gc :call <SID>GitCommitPrompt()<CR>	Commit staged changes with message prompt
+G	nnoremap <silent> <leader>Gp :call <SID>GitShell('push')<CR>	Push
+G	nnoremap <silent> <leader>GP :call <SID>GitShell('pull --ff-only')<CR>	Pull --ff-only
+G	nnoremap <silent> <leader>Gr :call <SID>GitRestoreFile()<CR>	Restore current file with confirmation
+G	nnoremap <leader>Gg :Git<Space>	Run a git command
+
+## b Buffers and windows
+b	nnoremap <leader>bb :ls<CR>:b<Space>	List buffers, then jump with :b
+b	nnoremap <leader>bn :bnext<CR>	Next buffer
+b	nnoremap <leader>bp :bprev<CR>	Previous buffer
+b	nnoremap <leader>bd :bdelete<CR>	Close buffer
+b	nnoremap <C-h> <C-w>h	Move left
+b	nnoremap <C-j> <C-w>j	Move down
+b	nnoremap <C-k> <C-w>k	Move up
+b	nnoremap <C-l> <C-w>l	Move right
+b	nnoremap <leader>- :split<CR>	Horizontal split
+b	nnoremap <leader>\ :vsplit<CR>	Vertical split
+b	nnoremap <leader><Left>  :vertical resize -10<CR>	Narrow split
+b	nnoremap <leader><Right> :vertical resize +10<CR>	Widen split
+b	nnoremap <leader><Up>    :resize +5<CR>	Increase height
+b	nnoremap <leader><Down>  :resize -5<CR>	Decrease height
+b	nnoremap <leader>= <C-w>=	Equalise windows
+b	nnoremap <leader>c :close<CR>	Close current split
+b	nnoremap <leader>o :only<CR>	Keep only current split
+
+## t Editing
+t	nnoremap <leader>/ :nohlsearch<CR>	Clear search highlight
+t+	nnoremap <leader>y "+y	Copy to clipboard when available
+t+	vnoremap <leader>y "+y	Copy to clipboard when available
+t+	nnoremap <leader>p "+p	Paste from clipboard when available
+t+	vnoremap <leader>p "+p	Paste from clipboard when available
+t*	nnoremap <leader>w :write<CR>	Save
+t*	nnoremap <leader>q :confirm quit<CR>	Quit with prompt
+t	nnoremap <leader>x :xit<CR>	Save and quit
+t	nnoremap <leader>rn :set relativenumber!<CR>	Toggle relative line numbers
+t	nnoremap <expr> j v:count ? 'j' : 'gj'	Move down a display line unless counted
+t	nnoremap <expr> k v:count ? 'k' : 'gk'	Move up a display line unless counted
+t	nnoremap Y y$	Yank through end of line
+t	vnoremap < <gv	Indent left and retain selection
+t	vnoremap > >gv	Indent right and retain selection
+t	nnoremap <leader>l :set list!<CR>	Toggle whitespace markers
+t	nnoremap <leader>tw :call <SID>TrimTrailingWhitespace()<CR>	Trim trailing whitespace in current file
+t	nnoremap <leader>z :set wrap!<CR>	Toggle wrap
+t	nnoremap <leader>ev :edit $MYVIMRC<CR>	Edit active vimrc
+t	nnoremap <leader>sv :source $MYVIMRC<CR>	Reload active vimrc
+
+## s Sessions
+s	nnoremap <leader>ss :call <SID>SaveCurrentSession(0)<CR>	Save session
+s	nnoremap <leader>sr :call <SID>RestoreCurrentSession(1)<CR>	Restore session
+s	nnoremap <leader>sd :call <SID>DeleteCurrentSession()<CR>	Delete session

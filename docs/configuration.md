@@ -108,3 +108,26 @@ From the checkout root, run `bash tests/profile.sh` to record Vim's startup
 log in a fresh temporary home and time a 100-file definition lookup. The
 script verifies the result count. Compare repeated runs on the same machine
 and Vim build. Inspect the `sourcing .vimrc` line in the log for startup cost.
+
+## Option naming and defaults
+
+Use `g:corporate_safe_` followed by a descriptive lowercase name with
+underscores. Set options before the configuration starts. Boolean options
+take 1 for enabled and 0 for disabled. Names from v1.9 remain valid.
+
+| Option suffix | Default | Meaning |
+| --- | --- | --- |
+| auto_sessions | 1 | Restore and save folder sessions |
+| no_local_state | 0 | Suppress configured recovery and history files |
+| auto_clipboard | 0 | Share ordinary yanks and puts when supported |
+| truecolor | Detected | Override RGB selection |
+| timeoutlen | 900 | Mapping timeout in milliseconds |
+| large_file_bytes | 2097152 | Large-file threshold, 0 disables it |
+| deep_find | 1 | Extend Vim's lookup path |
+| find_path | `**` | Recursive path added by deep find |
+| search_glob | `**/*` | Project search scope |
+| legacy_glob | search_glob | Code investigation scope |
+| picker_glob | `**/*` | File picker and project summary scope |
+| search_limit | 0 | Interactive match limit, 0 means unlimited |
+
+The version and Git command ownership globals are internal metadata.

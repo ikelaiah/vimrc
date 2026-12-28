@@ -1,6 +1,6 @@
 " Isolated HOME and working tree are supplied by the workflow.
 set nomore
-call assert_equal('1.9.0', g:corporate_safe_vim_version)
+call assert_equal(readfile(expand('<sfile>:p:h:h') . '/VERSION')[0], g:corporate_safe_vim_version)
 call assert_equal('utf-8', &encoding)
 call assert_equal(0, &modeline)
 if $CS_PLATFORM ==# 'native'
