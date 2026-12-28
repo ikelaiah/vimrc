@@ -12,7 +12,10 @@
 ?	nnoremap <leader>s? :call <SID>ShowHelp('s')<CR>	Sessions
 
 ## P Projects
-P	nnoremap <leader>Pf :CorporateSafeFiles<CR>	Browse files (use / to search)
+P*	nnoremap <leader>a :CorporateSafePalette<CR>	Command palette
+P	nnoremap <leader>Pd :CorporateSafeDashboard<CR>	Project dashboard
+P	nnoremap <leader>: :CorporateSafeHistory<CR>	Review recent commands
+P	nnoremap <leader>Pf :CorporateSafeFiles<CR>	Browse files (f filters, / searches)
 P	nnoremap <leader>Ps :CorporateSafeProjectSummary<CR>	Count files by extension
 P	nnoremap <leader>Pr :CorporateSafeRecentProjects<CR>	Browse recently saved projects
 P	nnoremap <leader>fm :CorporateSafeBookmarks<CR>	Bookmarks (set with mA to mZ)
@@ -71,7 +74,7 @@ G	nnoremap <silent> <leader>Gr :call <SID>GitRestoreFile()<CR>	Restore current f
 G	nnoremap <leader>Gg :Git<Space>	Run a git command
 
 ## b Buffers and windows
-b	nnoremap <leader>bb :ls<CR>:b<Space>	List buffers, then jump with :b
+b	nnoremap <leader>bb :CorporateSafeBuffers<CR>	Pick a listed buffer
 b	nnoremap <leader>bn :bnext<CR>	Next buffer
 b	nnoremap <leader>bp :bprev<CR>	Previous buffer
 b	nnoremap <leader>bd :bdelete<CR>	Close buffer
@@ -90,6 +93,7 @@ b	nnoremap <leader>c :close<CR>	Close current split
 b	nnoremap <leader>o :only<CR>	Keep only current split
 
 ## t Editing
+t	nnoremap <leader>Z :CorporateSafeFocus<CR>	Toggle focus mode in this window
 t	nnoremap <leader>/ :nohlsearch<CR>	Clear search highlight
 t+	nnoremap <leader>y "+y	Copy to clipboard when available
 t+	vnoremap <leader>y "+y	Copy to clipboard when available

@@ -15,8 +15,9 @@ function! s:ShowHelp(topic) abort
     setlocal modifiable
     silent %delete _
     call setline(1, ['Corporate-Safe Vim Cheatsheet ' . g:corporate_safe_vim_version,
-        \ 'q closes help    Space ? returns to the index', ''] + s:help_pages[a:topic])
+        \ 's searches shortcuts    q closes help    Space ? returns to the index', ''] + s:help_pages[a:topic])
     normal! gg
+    nnoremap <buffer> s :CorporateSafeShortcuts<CR>
     nnoremap <buffer> q :close<CR>
     setlocal nomodifiable nomodified
 endfunction

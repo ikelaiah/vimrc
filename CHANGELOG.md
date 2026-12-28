@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
+- Open the command palette with `Space a` and project dashboard with `Space Pd`.
+- Filter project files, buffers and other lists with `f`. Reset with `r`.
+- Use `Space bb` for a buffer picker. The previous manual commands remain available as `:ls` and `:b`.
+- Press `s` in help to find shortcuts across topics. Use `Space :` to review command history before executing a selection.
+- Toggle window-local focus mode with `Space Z`. The alternate-file and wrap shortcuts are unchanged.
+
 ## [2.0.1] - 2026-12-28
 
 - Check saved sessions before restoring and preserve failed sessions on exit. See the recovery guide before replacing a damaged layout.

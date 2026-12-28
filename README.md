@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.0.1-informational)
+![Version](https://img.shields.io/badge/version-2.1.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -25,8 +25,8 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.0.1/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.0.1).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.1.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.1.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 Moving from v1.9? [Follow the upgrade guide](docs/migration.md).
@@ -46,7 +46,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.0.1/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.1.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -120,7 +120,24 @@ Use `Space fT` for TODOs or `Space fh` for patterns worth reviewing.
 These are text-based heuristics. Confirm results in the source.
 [Follow the legacy investigation tutorial](docs/legacy-navigation.md).
 
+## Find commands and files
+
+Press `Space a` to open the command palette. Press `f`, type `swtchbuf`
+and press Enter to filter for **Switch buffer**. Press Enter again to open
+the buffer picker. Use `r` to reset a filter or `q` to close a list.
+
+| Shortcut | Action |
+| --- | --- |
+| `Space Pd` | Open the project dashboard |
+| `Space Pf` | Browse files and filter with `f` |
+| `Space bb` | Pick a buffer by name or number |
+| `Space :` | Review a recent command before running it |
+| `Space Z` | Hide visual guides in this window. Press again to restore them. |
+
 ## In-editor help
+
+Press `Space ?`, then `s` to list shortcuts across topics. Press `f` to
+filter by key or description. Enter jumps to the matching help entry.
 
 ![Shortcut index](assets/cheatsheet.png)
 

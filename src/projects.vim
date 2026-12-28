@@ -5,6 +5,31 @@ function! s:OpenProjectRow() abort
         echo 'Select a result and press Enter'
         return
     endif
+    if !has_key(l:row, 'path') && !has_key(l:row, 'root')
+        let l:origin = b:picker_origin
+        close
+        if !win_gotoid(l:origin)
+            echom 'Original window closed'
+            return
+        endif
+        if has_key(l:row, 'buffer')
+            if buflisted(l:row.buffer)
+                execute 'buffer ' . l:row.buffer
+            else
+                echom 'Buffer no longer available'
+            endif
+        elseif has_key(l:row, 'history')
+            " No trailing Enter. Review the command before running it.
+            call feedkeys(':' . l:row.history, 'int')
+        elseif has_key(l:row, 'topic')
+            call s:ShowHelp(l:row.topic)
+            call cursor(index(s:help_pages[l:row.topic], l:row.label) + 4, 1)
+        else
+            " Only fixed command names from s:Palette reach this branch.
+            execute l:row.action
+        endif
+        return
+    endif
     if has_key(l:row, 'root')
         close
         call s:ProjectFiles(l:row.root, 0)
@@ -24,12 +49,15 @@ function! s:ProjectList(title, rows) abort
         echom a:title . ': no entries'
         return
     endif
+    let l:origin = win_getid()
     botright new
-    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nowrap
-    let b:project_rows = a:rows
-    call setline(1, [a:title . ' (' . len(a:rows) . ')', '/ searches   Enter opens   q closes']
-                \ + map(copy(a:rows), 'v:val.label'))
-    setlocal nomodifiable nomodified
+    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nowrap undolevels=-1
+    let b:picker_origin = l:origin
+    let b:list_title = a:title
+    let b:all_rows = a:rows
+    call s:FilterRows('')
+    nnoremap <silent> <buffer> f :call <SID>FilterRows(input('Fuzzy filter: '))<CR>
+    nnoremap <silent> <buffer> r :call <SID>FilterRows('')<CR>
     nnoremap <silent> <buffer> q :close<CR>
     nnoremap <silent> <buffer> <CR> :call <SID>OpenProjectRow()<CR>
     call cursor(3, 1)

@@ -8,6 +8,7 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
+| `Space a` | Command palette |
 | `Space e` | Toggle sidebar |
 | `Space ff` | Find file in project path |
 | `Space g` | Search project |
@@ -26,7 +27,10 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
-| `Space Pf` | Browse files (use / to search) |
+| `Space a` | Command palette |
+| `Space Pd` | Project dashboard |
+| `Space :` | Review recent commands |
+| `Space Pf` | Browse files (f filters, / searches) |
 | `Space Ps` | Count files by extension |
 | `Space Pr` | Browse recently saved projects |
 | `Space fm` | Bookmarks (set with mA to mZ) |
@@ -97,7 +101,7 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
-| `Space bb` | List buffers, then jump with :b |
+| `Space bb` | Pick a listed buffer |
 | `Space bn` | Next buffer |
 | `Space bp` | Previous buffer |
 | `Space bd` | Close buffer |
@@ -119,6 +123,7 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
+| `Space Z` | Toggle focus mode in this window |
 | `Space /` | Clear search highlight |
 | `Space y` | Copy to clipboard when available |
 | `Space y` | Copy to clipboard when available (Visual) |

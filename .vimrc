@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.0.1'
+let g:corporate_safe_vim_version = '2.1.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -623,6 +623,31 @@ function! s:OpenProjectRow() abort
         echo 'Select a result and press Enter'
         return
     endif
+    if !has_key(l:row, 'path') && !has_key(l:row, 'root')
+        let l:origin = b:picker_origin
+        close
+        if !win_gotoid(l:origin)
+            echom 'Original window closed'
+            return
+        endif
+        if has_key(l:row, 'buffer')
+            if buflisted(l:row.buffer)
+                execute 'buffer ' . l:row.buffer
+            else
+                echom 'Buffer no longer available'
+            endif
+        elseif has_key(l:row, 'history')
+            " No trailing Enter. Review the command before running it.
+            call feedkeys(':' . l:row.history, 'int')
+        elseif has_key(l:row, 'topic')
+            call s:ShowHelp(l:row.topic)
+            call cursor(index(s:help_pages[l:row.topic], l:row.label) + 4, 1)
+        else
+            " Only fixed command names from s:Palette reach this branch.
+            execute l:row.action
+        endif
+        return
+    endif
     if has_key(l:row, 'root')
         close
         call s:ProjectFiles(l:row.root, 0)
@@ -642,12 +667,15 @@ function! s:ProjectList(title, rows) abort
         echom a:title . ': no entries'
         return
     endif
+    let l:origin = win_getid()
     botright new
-    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nowrap
-    let b:project_rows = a:rows
-    call setline(1, [a:title . ' (' . len(a:rows) . ')', '/ searches   Enter opens   q closes']
-                \ + map(copy(a:rows), 'v:val.label'))
-    setlocal nomodifiable nomodified
+    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nowrap undolevels=-1
+    let b:picker_origin = l:origin
+    let b:list_title = a:title
+    let b:all_rows = a:rows
+    call s:FilterRows('')
+    nnoremap <silent> <buffer> f :call <SID>FilterRows(input('Fuzzy filter: '))<CR>
+    nnoremap <silent> <buffer> r :call <SID>FilterRows('')<CR>
     nnoremap <silent> <buffer> q :close<CR>
     nnoremap <silent> <buffer> <CR> :call <SID>OpenProjectRow()<CR>
     call cursor(3, 1)
@@ -750,6 +778,113 @@ command! CorporateSafeProjectSummary call <SID>ProjectFiles(<SID>ProjectRoot(), 
 command! CorporateSafeRecentProjects call <SID>RecentProjects()
 command! CorporateSafeBookmarks call <SID>ProjectLocations(1)
 command! CorporateSafeLocations call <SID>ProjectLocations(0)
+
+" Source: src/interactive.vim
+" Keep the original records so filtering never has to parse displayed text.
+function! s:Subsequence(label, query) abort
+    let l:rest = tolower(a:label)
+    for l:char in split(tolower(a:query), '\zs')
+        let l:i = stridx(l:rest, l:char)
+        if l:i < 0
+            return 0
+        endif
+        let l:rest = strpart(l:rest, l:i + strlen(l:char))
+    endfor
+    return 1
+endfunction
+
+function! s:FilterRows(query) abort
+    if empty(a:query)
+        let b:project_rows = b:all_rows
+    elseif exists('*matchfuzzy')
+        let b:project_rows = matchfuzzy(b:all_rows, a:query, {'key': 'label'})
+    else
+        let b:project_rows = filter(copy(b:all_rows), 's:Subsequence(v:val.label, a:query)')
+    endif
+    setlocal modifiable
+    silent %delete _
+    let l:hint = 'f filter   r reset   / search   Enter select   q close'
+    let l:labels = map(copy(b:project_rows), 'v:val.label')
+    call setline(1, [b:list_title . ' (' . len(l:labels) . ')', l:hint]
+                \ + (empty(l:labels) ? ['No matches. Press r to reset.'] : l:labels))
+    setlocal nomodifiable nomodified
+    call cursor(3, 1)
+endfunction
+
+function! s:PickBuffer() abort
+    let l:rows = []
+    for l:b in getbufinfo({'buflisted': 1})
+        let l:name = empty(l:b.name) ? '[No Name]' : fnamemodify(l:b.name, ':~:.')
+        let l:label = printf('%3d %s%s %s', l:b.bufnr, l:b.bufnr == bufnr('%') ? '%' : ' ',
+                    \ l:b.changed ? '+' : ' ', l:name)
+        call add(l:rows, {'label': l:label, 'buffer': l:b.bufnr})
+    endfor
+    call s:ProjectList('Buffers', l:rows)
+endfunction
+
+function! s:PickHistory() abort
+    let l:rows = []
+    let l:seen = {}
+    for l:i in range(1, min([&history, 100]))
+        let l:cmd = histget(':', -l:i)
+        if !empty(l:cmd) && l:cmd !~# '[[:cntrl:]]' && !has_key(l:seen, l:cmd)
+            let l:seen[l:cmd] = 1
+            call add(l:rows, {'label': ':' . l:cmd, 'history': l:cmd})
+        endif
+    endfor
+    call s:ProjectList('Recent commands (Enter previews)', l:rows)
+endfunction
+
+function! s:Palette(dashboard) abort
+    let l:items = [
+                \ ['Browse files', 'CorporateSafeFiles'],
+                \ ['Project summary', 'CorporateSafeProjectSummary'],
+                \ ['Recent projects', 'CorporateSafeRecentProjects'],
+                \ ['Bookmarks', 'CorporateSafeBookmarks'],
+                \ ['Recent locations', 'CorporateSafeLocations'],
+                \ ['Switch buffer', 'CorporateSafeBuffers']]
+    if !a:dashboard
+        call extend(l:items, [
+                    \ ['Project dashboard', 'CorporateSafeDashboard'],
+                    \ ['Find keyboard shortcuts', 'CorporateSafeShortcuts'],
+                    \ ['Review recent commands', 'CorporateSafeHistory'],
+                    \ ['Toggle focus mode', 'CorporateSafeFocus'],
+                    \ ['Health and diagnostics', 'CorporateSafeHealth']])
+    endif
+    let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
+    call s:ProjectList(l:title, map(l:items, '{"label": v:val[0], "action": v:val[1]}'))
+endfunction
+
+function! s:PickShortcut() abort
+    let l:rows = []
+    for l:topic in s:help_topics
+        if l:topic !=# '?'
+            for l:label in s:help_pages[l:topic][1:]
+                call add(l:rows, {'label': l:label, 'topic': l:topic})
+            endfor
+        endif
+    endfor
+    call s:ProjectList('Keyboard shortcuts', l:rows)
+endfunction
+
+function! s:Focus() abort
+    if exists('w:focus_options')
+        let [&l:number, &l:relativenumber, &l:list, &l:cursorline, &l:signcolumn,
+                    \ &l:foldcolumn, &l:colorcolumn] = w:focus_options
+        unlet w:focus_options
+    else
+        let w:focus_options = [&l:number, &l:relativenumber, &l:list, &l:cursorline,
+                    \ &l:signcolumn, &l:foldcolumn, &l:colorcolumn]
+        setlocal nonumber norelativenumber nolist nocursorline signcolumn=no foldcolumn=0 colorcolumn=
+    endif
+endfunction
+
+command! CorporateSafePalette call <SID>Palette(0)
+command! CorporateSafeDashboard call <SID>Palette(1)
+command! CorporateSafeShortcuts call <SID>PickShortcut()
+command! CorporateSafeHistory call <SID>PickHistory()
+command! CorporateSafeBuffers call <SID>PickBuffer()
+command! CorporateSafeFocus call <SID>Focus()
 
 " Source: src/legacy.vim
 " ----------------------------------------------------------
@@ -2476,8 +2611,9 @@ function! s:ShowHelp(topic) abort
     setlocal modifiable
     silent %delete _
     call setline(1, ['Corporate-Safe Vim Cheatsheet ' . g:corporate_safe_vim_version,
-        \ 'q closes help    Space ? returns to the index', ''] + s:help_pages[a:topic])
+        \ 's searches shortcuts    q closes help    Space ? returns to the index', ''] + s:help_pages[a:topic])
     normal! gg
+    nnoremap <buffer> s :CorporateSafeShortcuts<CR>
     nnoremap <buffer> q :close<CR>
     setlocal nomodifiable nomodified
 endfunction
@@ -2491,6 +2627,9 @@ nnoremap <leader>G? :call <SID>ShowHelp('G')<CR>
 nnoremap <leader>b? :call <SID>ShowHelp('b')<CR>
 nnoremap <leader>t? :call <SID>ShowHelp('t')<CR>
 nnoremap <leader>s? :call <SID>ShowHelp('s')<CR>
+nnoremap <leader>a :CorporateSafePalette<CR>
+nnoremap <leader>Pd :CorporateSafeDashboard<CR>
+nnoremap <leader>: :CorporateSafeHistory<CR>
 nnoremap <leader>Pf :CorporateSafeFiles<CR>
 nnoremap <leader>Ps :CorporateSafeProjectSummary<CR>
 nnoremap <leader>Pr :CorporateSafeRecentProjects<CR>
@@ -2542,7 +2681,7 @@ nnoremap <silent> <leader>Gp :call <SID>GitShell('push')<CR>
 nnoremap <silent> <leader>GP :call <SID>GitShell('pull --ff-only')<CR>
 nnoremap <silent> <leader>Gr :call <SID>GitRestoreFile()<CR>
 nnoremap <leader>Gg :Git<Space>
-nnoremap <leader>bb :ls<CR>:b<Space>
+nnoremap <leader>bb :CorporateSafeBuffers<CR>
 nnoremap <leader>bn :bnext<CR>
 nnoremap <leader>bp :bprev<CR>
 nnoremap <leader>bd :bdelete<CR>
@@ -2559,6 +2698,7 @@ nnoremap <leader><Down>  :resize -5<CR>
 nnoremap <leader>= <C-w>=
 nnoremap <leader>c :close<CR>
 nnoremap <leader>o :only<CR>
+nnoremap <leader>Z :CorporateSafeFocus<CR>
 nnoremap <leader>/ :nohlsearch<CR>
 if s:ClipboardAvailable()
     nnoremap <leader>y "+y
@@ -2593,18 +2733,21 @@ nnoremap <leader>sd :call <SID>DeleteCurrentSession()<CR>
 let s:help_topics = ['?', 'P', 'f', 'c', 'G', 'b', 't', 's']
 let s:help_pages = {}
 let s:help_pages['?'] = [
-        \ '  Space e  Toggle sidebar                Space ff  Find file in project path',
-        \ '  Space g  Search project                Space w  Save',
-        \ '  Space q  Quit with prompt              Space ?  Open shortcut index',
-        \ '  Space P?  Projects                     Space f?  Files and code',
-        \ '  Space c?  Search and quickfix          Space G?  Git (optional)',
-        \ '  Space b?  Buffers and windows          Space t?  Editing',
-        \ '  Space s?  Sessions',
+        \ '  Space a  Command palette               Space e  Toggle sidebar',
+        \ '  Space ff  Find file in project path    Space g  Search project',
+        \ '  Space w  Save                          Space q  Quit with prompt',
+        \ '  Space ?  Open shortcut index           Space P?  Projects',
+        \ '  Space f?  Files and code               Space c?  Search and quickfix',
+        \ '  Space G?  Git (optional)               Space b?  Buffers and windows',
+        \ '  Space t?  Editing                      Space s?  Sessions',
         \ '  :CorporateSafeHealth   Diagnostics',
         \ ]
 let s:help_pages['P'] = [
         \ 'Projects',
-        \ '  <Space>Pf        Browse files (use / to search)',
+        \ '  <Space>a         Command palette',
+        \ '  <Space>Pd        Project dashboard',
+        \ '  <Space>:         Review recent commands',
+        \ '  <Space>Pf        Browse files (f filters, / searches)',
         \ '  <Space>Ps        Count files by extension',
         \ '  <Space>Pr        Browse recently saved projects',
         \ '  <Space>fm        Bookmarks (set with mA to mZ)',
@@ -2667,7 +2810,7 @@ let s:help_pages['G'] = [
         \ ]
 let s:help_pages['b'] = [
         \ 'Buffers and windows',
-        \ '  <Space>bb        List buffers, then jump with :b',
+        \ '  <Space>bb        Pick a listed buffer',
         \ '  <Space>bn        Next buffer',
         \ '  <Space>bp        Previous buffer',
         \ '  <Space>bd        Close buffer',
@@ -2687,6 +2830,7 @@ let s:help_pages['b'] = [
         \ ]
 let s:help_pages['t'] = [
         \ 'Editing',
+        \ '  <Space>Z         Toggle focus mode in this window',
         \ '  <Space>/         Clear search highlight',
         \ '  <Space>y         Copy to clipboard when available',
         \ '  <Space>y         Copy to clipboard when available (Visual)',

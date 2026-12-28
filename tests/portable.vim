@@ -37,8 +37,10 @@ let file = 'Résumé 日本.py'
 call writefile(['def lookup():', '    return 1', 'lookup()'], file)
 execute 'edit ' . fnameescape(file)
 let g:corporate_safe_picker_glob = "*.py"
-CorporateSafeFiles
+call feedkeys(" afbrwsfl\<CR>\<CR>frpy\<CR>", "xt")
 call assert_equal(file, getline(3))
+call assert_true(call(sid . 'Subsequence', [file, 'R日y']))
+call assert_false(call(sid . 'Subsequence', [file, 'yr日']))
 call feedkeys("q", "xt")
 CorporateSafeOutline
 call assert_equal(1, len(getqflist()))
