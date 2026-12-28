@@ -49,6 +49,8 @@ function! s:ShowHealth() abort
         \ '',
         \ 'Config',
         \ '  Version: ' . get(g:, 'corporate_safe_vim_version', 'unknown'),
+        \ '  Startup profile: ' . s:active_profile,
+        \ '  Profile warnings: ' . len(s:profile_warnings),
         \ '  Vim: ' . l:vim_version,
         \ '  Plugins required: no',
         \ '  External tools required: no',

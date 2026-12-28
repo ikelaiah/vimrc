@@ -26,6 +26,7 @@ augroup FileTypeSettings
     autocmd FileType help setlocal colorcolumn=0 nolist
     autocmd FileType make setlocal noexpandtab
     autocmd FileType go setlocal noexpandtab tabstop=4 shiftwidth=4 softtabstop=0
+    autocmd FileType * call s:ApplyFileStyle()
 augroup END
 
 " ----------------------------------------------------------
@@ -39,6 +40,9 @@ function! s:ClipboardAvailable() abort
                 \ || (has('wayland_clipboard') && !empty($WAYLAND_DISPLAY))
 endfunction
 
+if s:active_profile ==# "private" && exists("&clipboard")
+    set clipboard=
+endif
 if s:ClipboardAvailable()
     if get(g:, 'corporate_safe_auto_clipboard', 0)
         let &clipboard = has('unnamedplus') ? 'unnamed,unnamedplus' : 'unnamed'

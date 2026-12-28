@@ -23,17 +23,17 @@ jobs:
           - os: ubuntu-24.04
             platform: linux-9.1
             version: '901'
-          - os: macos-15-intel
+          - os: macos-26
             platform: macos
           - os: windows-latest
             platform: git-bash
-    # Keep the full test matrix. Alternate pools instead of pinning every
-    # retry to ARM when GitHub cannot allocate a hosted runner.
+    # Rotate macOS images on retries when hosted runners are unavailable.
     runs-on: >-
       ${{ matrix.platform == 'macos' &&
-          (endsWith(github.run_attempt, '0') || endsWith(github.run_attempt, '2') ||
-           endsWith(github.run_attempt, '4') || endsWith(github.run_attempt, '6') ||
-           endsWith(github.run_attempt, '8')) && 'macos-15' || matrix.os }}
+          ((endsWith(github.run_attempt, '2') || endsWith(github.run_attempt, '5') ||
+            endsWith(github.run_attempt, '8')) && 'macos-15-intel' ||
+           (endsWith(github.run_attempt, '3') || endsWith(github.run_attempt, '6') ||
+            endsWith(github.run_attempt, '9')) && 'macos-15') || matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

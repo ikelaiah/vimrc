@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-28
+
+- Choose a startup profile with `g:corporate_safe_profile`. Existing installations keep the default behaviour. Other choices are `large`, `private` and `terminal`.
+- Browse presets with `Space Up`, inspect effective settings with `Space Us` and adjust indentation in one buffer with `Space Ui`.
+- Set per-filetype indentation, tabs, wrapping and guide columns with `g:corporate_safe_filetypes`.
+- Private mode disables local crash recovery. Review `docs/profiles.md` before using it. No extra installation files or dependencies are required.
+
 ## [2.4.0] - 2026-12-28
 
 - Review likely definitions, reference lines, calls and related test files with `Space Ia`.

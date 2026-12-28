@@ -78,6 +78,12 @@ call feedkeys("q", "xt")
 bwipeout!
 call feedkeys(' sr', 'xt')
 call assert_equal(file, expand('%:t'))
+call feedkeys(' Up', 'xt')
+call assert_match('Startup profiles', getline(1))
+call assert_equal(4, len(b:project_rows))
+call feedkeys('q Us', 'xt')
+call assert_equal('Active profile   default', getline(1))
+call feedkeys('q', 'xt')
 CorporateSafeHealth
 let report = join(getline(1,'$'))
 call assert_match('Recommendations', report)
