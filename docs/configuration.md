@@ -128,6 +128,12 @@ take 1 for enabled and 0 for disabled. Names from v1.9 remain valid.
 | search_glob | `**/*` | Project search scope |
 | legacy_glob | search_glob | Code investigation scope |
 | picker_glob | `**/*` | File picker and project summary scope |
+| search_history_limit | 20 | Successful searches kept in memory |
+| search_context_lines | 3 | Lines on each side of a match |
+| search_case_sensitive | 0 | Exact case for literal search when enabled |
+| replace_max_files | 100 | Maximum matching files |
+| replace_max_matches | 1000 | Maximum replacements in a plan |
+| replace_max_bytes | 2097152 | Maximum bytes per input or output file |
 | search_limit | 0 | Interactive match limit, 0 means unlimited |
 
 The version and Git command ownership globals are internal metadata.

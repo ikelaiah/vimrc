@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.2.0-informational)
+![Version](https://img.shields.io/badge/version-2.3.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -25,8 +25,8 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.2.0/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.2.0).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.3.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.3.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 Moving from v1.9? [Follow the upgrade guide](docs/migration.md).
@@ -46,7 +46,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.2.0/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.3.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -94,6 +94,18 @@ Search results, outlines, TODO scans and Git changes share Vim's quickfix list.
 | `Space cp` / `Space cn` | Older / newer result list |
 
 ![Search results in quickfix](assets/search.png)
+
+### Find literal text and review changes
+
+Use `Space rg` to find literal text such as `user.name`. Press `Space rs`
+to browse matches, then `p` to preview context or `f` to filter. Use
+`Space ri` for counts and `Space rh` to revisit a search.
+
+Press `Space rr` to preview a case-sensitive replacement, or `Space rw`
+for the whole word under the cursor. Choose a narrow glob under the startup
+project root. Press Space to toggle files, then `A` and type `APPLY`
+to confirm. **Edits stay in Vim buffers until you save them.**
+[Review changes, undo and configure limits](docs/search.md).
 
 ## Browse a project
 
@@ -157,6 +169,7 @@ filter by key or description. Enter jumps to the matching help entry.
 | `Space f?` | Files and code investigation |
 | `Space G?` | Optional Git commands |
 | `Space b?` | Buffers and windows |
+| `Space r?` | Search tools and replacement |
 | `Space c?` | Search and quickfix |
 | `Space s?` | Sessions |
 | `Space t?` | Editing |
@@ -205,6 +218,7 @@ certification or workplace approval.
 - [Build and release guide](docs/development.md)
 - [Configuration and large repositories](docs/configuration.md)
 - [Corporate policy and recovery files](docs/corporate-policy.md)
+- [Search and replace](docs/search.md)
 - [Project navigation](docs/projects.md)
 - [Legacy navigation](docs/legacy-navigation.md)
 - [Optional Git workflows](docs/git-workflow.md)

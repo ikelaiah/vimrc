@@ -15,6 +15,8 @@ commands as `python3 scripts/build.py`.
 | src/navigation.vim | File lookup, working directories and netrw |
 | src/storage.vim | Backup, swap, undo and large files |
 | src/search.vim | Project search and quickfix |
+| src/results.vim | Search history, results and statistics |
+| src/replace.vim | Preview, selection and buffer-only replacement |
 | src/projects.vim | Project lists and bookmarks |
 | src/personal.vim | Favourites and project file history |
 | src/preview.vim | Read-only preview and file-list controls |
@@ -88,3 +90,9 @@ the first open, second open and a filter. Use `python3 tests/startup.py`
 on Linux for warm startup and peak memory. Compare builds on the same
 machine. CI checks correctness and reports times without fixed hardware
 thresholds.
+
+For v2.3 search changes, run `python3 tests/search_benchmark.py` to filter
+10,000 real results and open a contextual preview. Run
+`python3 tests/replacement.py` on Linux to verify on-disk bytes, skipped
+targets, literal replacement, undo and interruption during the second file.
+The interruption test sends SIGINT to its own disposable Vim process.
