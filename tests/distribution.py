@@ -41,6 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
         checksum, name = line.split()
         assert hashlib.sha256(first[name]).hexdigest() == checksum
     with ZipFile(dist / f'corporate-safe-vim-{version}.zip') as archive:
+        assert archive.read('docs/starter.vim') == first['starter.vim']
         assert archive.testzip() is None
         assert archive.read('.vimrc') == first['corporate-safe.vimrc'] == (root / '.vimrc').read_bytes()
         assert archive.read('docs/keyboard.md') == (root / 'docs/keyboard.md').read_bytes()
@@ -56,6 +57,30 @@ with tempfile.TemporaryDirectory() as tmp:
                     '+CorporateSafeHealth',
                     f"+if g:corporate_safe_vim_version !=# '{version}' | cquit | endif",
                     '+qa!'], cwd=run, env=dict(os.environ, HOME=str(run)), check=True)
+
+
+    # A separate startup file survives replacement of the distribution.
+    home = work / 'Vim Home'
+    library = home / '.vim'
+    library.mkdir(parents=True)
+    startup = home / '.vimrc'
+    startup.write_bytes(first['starter.vim'].replace(b"'default'", b"'large'"))
+    saved = startup.read_bytes()
+    (run / 'corporate-safe.vim').write_text('let g:loaded_project = 1')
+    cmd = ['vim', '-Nu', startup, '-i', 'NONE', '-es', '-V1']
+    env = dict(os.environ, HOME=str(home))
+    missing = subprocess.run(cmd + ['+qa!'], cwd=run, env=env, capture_output=True)
+    assert missing.returncode and b'Install the standalone vimrc' in missing.stderr
+    target = library / 'corporate-safe.vim'
+    for profile in ['large', 'private']:
+        target.write_bytes(first['corporate-safe.vimrc'])
+        override = [] if profile == 'large' else ['--cmd', "let g:corporate_safe_profile='private'"]
+        subprocess.run(cmd + override + [
+            "+if exists('g:loaded_project') || !exists(':CorporateSafeSettings') | cquit | endif",
+            '+CorporateSafeSettings',
+            f"+if getline(1) !=# 'Active profile   {profile}' | cquit | endif",
+            '+qa!'], cwd=run, env=env, check=True, capture_output=True)
+        assert startup.read_bytes() == saved
 
     catalog = work / 'src/mappings.tsv'
     with catalog.open('a') as out:
