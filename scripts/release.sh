@@ -17,5 +17,5 @@ scripts/build.sh --check --package
 awk -v heading="[$version]" '/^## \[/ {if (active) exit; active=($2==heading); next} active' CHANGELOG.md >dist/notes.md
 test -s dist/notes.md
 gh release create "v$version" --target "$sha" --title "v$version — $1" \
-    --notes-file dist/notes.md dist/corporate-safe.vimrc \
+    --notes-file dist/notes.md dist/corporate-safe.vimrc dist/starter.vim \
     "dist/corporate-safe-vim-$version.zip" dist/SHA256SUMS

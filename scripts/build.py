@@ -97,9 +97,11 @@ def package():
     dist.mkdir(exist_ok=True)
     standalone = dist / 'corporate-safe.vimrc'
     standalone.write_bytes((ROOT / '.vimrc').read_bytes())
+    starter = dist / 'starter.vim'
+    starter.write_bytes((ROOT / 'docs/starter.vim').read_bytes())
     archive = dist / f'corporate-safe-vim-{VERSION}.zip'
     files = [ROOT / name for name in ('.vimrc', 'README.md', 'LICENSE', 'CHANGELOG.md', 'VERSION')]
-    for pattern in ('docs/*.md', 'assets/*.png', 'assets/*.svg', 'demo/example.py'):
+    for pattern in ('docs/*.md', 'docs/starter.vim', 'assets/*.png', 'assets/*.svg', 'demo/example.py'):
         files.extend(sorted(ROOT.glob(pattern)))
     with ZipFile(archive, 'w') as output:
         for path in files:
@@ -108,7 +110,7 @@ def package():
             entry.external_attr = 0o100644 << 16
             output.writestr(entry, path.read_bytes())
     hashes = ''.join(f'{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n'
-                     for f in (standalone, archive))
+                     for f in (standalone, starter, archive))
     (dist / 'SHA256SUMS').write_bytes(hashes.encode('ascii'))
     print(hashes, end='')
 

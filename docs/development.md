@@ -67,7 +67,7 @@ suites. Development tools and source modules stay out of the runtime file.
 1. Update VERSION, the changelog, README badge and pinned download links.
    Regenerate both outputs. Open a PR and verify every CI job.
 2. CI runs `scripts/build.sh --check --package` and uploads an artifact
-   containing the standalone file, offline ZIP and SHA256SUMS. ZIP entries
+   containing the standalone file, starter.vim, offline ZIP and SHA256SUMS. ZIP entries
    have a fixed order, timestamp and permissions. The offline ZIP includes
    the docs, screenshots, example, changelog, version and license.
 3. After merge, fetch origin and check out the tested main commit in a clean

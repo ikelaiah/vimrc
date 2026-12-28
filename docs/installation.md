@@ -86,3 +86,29 @@ Get-Content .\SHA256SUMS
 Verify before editing or converting line endings. Stop if the values differ.
 Checksums detect changed downloads. They depend on a trusted copy of the
 manifest and do not provide a publisher signature.
+
+## Separate personal preferences
+
+The standalone installation still works. For easier upgrades, use the
+[starter file](starter.vim) as your personal vimrc. This layout uses the
+same library path on Windows, Linux and macOS.
+
+1. Check the home path with `:echo expand('~')` and the active file with
+   `:echo $MYVIMRC`. Back up both the current startup file and any existing
+   library to unused names. Check for symlinks before replacing files.
+2. Create the `.vim` folder under that home directory. Save the standalone
+   download (or the ZIP's top-level `.vimrc`) as `.vim/corporate-safe.vim`.
+3. In a working copy of starter.vim, move your profile and preference
+   assignments above the loader. Keep just one profile assignment, using
+   get() as shown. Keep the loader intact. Never paste a second distribution.
+4. Run `vim -u ./starter.vim` from the folder containing that copy. Check
+   `:CorporateSafeSettings`. Save the tested starter at the active startup
+   path (normally ~/.vimrc or ~/_vimrc on native Windows). Restart normally.
+5. For future updates replace only `.vim/corporate-safe.vim` with the verified
+   standalone download. Keep your personal startup file. Restart and verify
+   the version in `:CorporateSafeHealth`.
+
+If startup fails, use `vim -Nu NONE` to inspect the paths. Roll back by
+restoring the previous library, or restore your original startup file for
+the single-file layout. A missing library stops setup and leaves Vim without
+the distribution's protections. Resolve the error before editing sensitive files.
