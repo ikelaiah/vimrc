@@ -35,3 +35,15 @@ Session layouts and swap recovery both require writable storage.
 Read the Recommendations section of `:CorporateSafeHealth` to check storage,
 netrw, SSH, Git and clipboard availability. See [platform support](portability.md)
 for RGB overrides, display detection and network drive checks.
+
+## Incomplete or damaged sessions
+
+If restore reports an incomplete session, mismatched project or script error,
+automatic saving for that session pauses so quitting preserves the failed file.
+Find the session path with `:CorporateSafeHealth`. Back it up before recovery.
+Restart Vim without automatic restore, open the files you want, then use
+`Space ss` to replace the layout. In Bash, use
+`vim --cmd 'let g:corporate_safe_auto_sessions=0' .` for that launch.
+
+Session files are executable Vim scripts. Structural checks detect accidental
+damage only. Keep your session directory private and restore only trusted files.

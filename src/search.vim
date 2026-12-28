@@ -2,9 +2,9 @@
 " Project search (pure Vim)
 " ----------------------------------------------------------
 function! s:SearchGlobSafe(glob) abort
-    if a:glob =~# '[|[:cntrl:]]'
+    if a:glob =~# '[`|[:cntrl:]]'
         echohl ErrorMsg
-        echom 'Unsafe file glob. Avoid command separators and control characters.'
+        echom 'Unsafe file glob. Avoid backticks, command separators and control characters.'
         echohl None
         return 0
     endif

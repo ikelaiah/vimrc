@@ -392,6 +392,12 @@ jobs:
       - name: Verify documented Space shortcuts
         run: python3 tests/mappings.py
 
+      - name: Verify session recovery and Git filenames
+        run: python3 tests/hardening.py
+
+      - name: Report startup and peak memory
+        run: python3 tests/startup.py
+
       - name: Check project lists, bookmarks and code reports
         run: |
           root="$PWD"

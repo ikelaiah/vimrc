@@ -10,3 +10,20 @@ documented = set(re.findall(r'`Space ([^\s`]+)`', docs))
 documented.update(re.findall(r'(?m)^Space (\S+)$', docs))
 documented.discard('Space')
 assert keys == documented, (keys - documented, documented - keys)
+
+# Include non-leader and Visual mappings. Check the generated page for each topic.
+keyboard = Path('docs/keyboard.md').read_text()
+for row in Path('src/mappings.tsv').read_text().splitlines():
+    if not row or row.startswith('#'):
+        continue
+    group, binding, label = row.split('\t')
+    assert binding in vimrc
+    key = re.split(r' +', binding)[1]
+    if key in ('<silent>', '<expr>'):
+        key = binding.split()[2]
+    pretty = key.replace('<leader>', 'Space ').strip()
+    if binding.startswith('v'):
+        label += ' (Visual)'
+    assert f'| `{pretty}` | {label} |' in keyboard
+    page = vimrc.split(f"let s:help_pages['{group[0]}'] = [", 1)[1].split('\\ ]', 1)[0]
+    assert label.replace("'", "''") in page
