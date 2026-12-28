@@ -92,6 +92,9 @@ function! s:Palette(dashboard) abort
                 \ ['Refresh file list', 'CorporateSafeRefresh']]
     if !a:dashboard
         call extend(l:items, [
+                    \ ['Explore project symbols', 'CorporateSafeSymbols'],
+                    \ ['Browse current outline', 'CorporateSafeOutlinePicker'],
+                    \ ['Refresh symbol index', 'CorporateSafeRefreshSymbols'],
                     \ ['Literal project search', 'CorporateSafeLiteral'],
                     \ ['Preview literal replacements', 'CorporateSafeReplace'],
                     \ ['Replace word under cursor', 'CorporateSafeReplaceWord'],

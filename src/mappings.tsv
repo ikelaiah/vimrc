@@ -13,6 +13,13 @@
 
 ?	nnoremap <leader>r? :call <SID>ShowHelp('r')<CR>	Search tools
 
+?	nnoremap <leader>I? :call <SID>ShowHelp('I')<CR>	Code investigation
+
+## I Code investigation
+I	nnoremap <leader>Is :CorporateSafeSymbols<CR>	Explore project symbols
+I	nnoremap <leader>Io :CorporateSafeOutlinePicker<CR>	Browse current outline
+I	nnoremap <leader>Iu :CorporateSafeRefreshSymbols<CR>	Refresh symbol index
+
 ## r Search tools
 r	nnoremap <leader>rr :CorporateSafeReplace<CR>	Preview literal replacements
 r	nnoremap <leader>rw :CorporateSafeReplaceWord<CR>	Replace whole word under cursor

@@ -23,6 +23,15 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | `Space t?` | Editing |
 | `Space s?` | Sessions |
 | `Space r?` | Search tools |
+| `Space I?` | Code investigation |
+
+## Code investigation
+
+| Keys | Action |
+| --- | --- |
+| `Space Is` | Explore project symbols |
+| `Space Io` | Browse current outline |
+| `Space Iu` | Refresh symbol index |
 
 ## Search tools
 

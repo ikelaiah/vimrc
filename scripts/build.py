@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src'
 VERSION = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
 MODULES = ('core', 'appearance', 'editing', 'navigation', 'storage', 'search', 'results', 'replace',
-           'projects', 'preview', 'personal', 'interactive', 'legacy', 'git', 'sessions', 'health', 'help')
+           'projects', 'preview', 'personal', 'interactive', 'legacy', 'symbols', 'git', 'sessions', 'health', 'help')
 
 
 def catalog():
