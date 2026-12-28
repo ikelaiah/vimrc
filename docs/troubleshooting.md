@@ -21,3 +21,11 @@ Open a stock-Vim health report:
 The report shows the config version, Vim version, plugin/external-tool requirements, optional Git availability, feature support, file-trust settings, runtime directory status, local-state mode, project/session paths, netrw availability, auto-session state, session save/restore status, deep-find settings, default search glob, large-file threshold, and key mappings.
 
 [Back to the overview](../README.md)
+
+## Interrupted work
+
+After an unexpected exit, use Vim's swap recovery prompt or `vim -r filename`
+for unsaved edits. Review the recovered text before writing. Reopen the project
+to load the last completed session, or use `Space sr` after closing terminals.
+A crash can leave a .pending file in the session directory. Vim ignores it.
+Session layouts and swap recovery both require writable storage.

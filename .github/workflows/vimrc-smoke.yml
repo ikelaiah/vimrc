@@ -385,3 +385,9 @@ jobs:
       - name: Check call sites, local definition movement and report jumps
         run: |
           HOME="$PWD/build-temp/navigation-test" vim -Nu "$PWD/.vimrc" -es -i NONE -S tests/navigation.vim
+
+      - name: Check restricted storage, Git operations, interruption and 10,001 files
+        run: python3 tests/stability.py
+
+      - name: Verify documented Space shortcuts
+        run: python3 tests/mappings.py

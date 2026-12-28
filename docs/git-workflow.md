@@ -35,3 +35,12 @@ For ad hoc `:Git {args}` commands, shell pipes, redirects, command substitution,
 The `Space Gp` and `Space GP` mappings use Vim's normal shell command path so credential prompts and remote output behave like standard `:!git push` / `:!git pull --ff-only` commands.
 
 [Back to the overview](../README.md)
+
+## Working tree safeguards
+
+Save edits before staging. Stage and unstage operate on the disk and index.
+`Space Gr` refuses modified buffers and asks before replacing the working
+copy with the version in HEAD. Staged changes remain in the index.
+Check both diffs before restoring. Cancel is the default for restore,
+stage-all and unstage-all. These safeguards apply to the shortcuts.
+Ad hoc `:Git` arguments run as supplied and can discard work.
