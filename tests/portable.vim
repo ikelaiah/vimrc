@@ -41,7 +41,13 @@ call feedkeys(" afbrwsfl\<CR>\<CR>frpy\<CR>", "xt")
 call assert_equal(file, getline(3))
 call assert_true(call(sid . 'Subsequence', [file, 'R日y']))
 call assert_false(call(sid . 'Subsequence', [file, 'yr日']))
+call feedkeys("p", "xt")
+call assert_equal('def lookup():', getbufline(winbufnr(b:preview_id), 2)[0])
 call feedkeys("q", "xt")
+call assert_equal(1, winnr('$'))
+call feedkeys(" Pa Pm", "xt")
+call assert_equal(tolower(file), tolower(getline(3)))
+call feedkeys("d", "xt")
 CorporateSafeOutline
 call assert_equal(1, len(getqflist()))
 cclose

@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-28
+
+- Preview saved text with `p` in file lists. Use `v`, `s` or `t` for splits and tabs.
+- Add project favourites with `Space Pa`, browse with `Space Pm` and revisit files with `Space Pl`. Disable persistence with `g:corporate_safe_persist_favourites`.
+- Reuse file lists in memory for 30 seconds. `Space Pu` refreshes immediately. Configure directory exclusions, result limits and preview size in the project guide.
+- Use `Space Pd` for dashboard actions and counts. Project scans run on demand.
+- Keep the standalone install, global shortcuts and existing session formats.
+
 ## [2.1.1] - 2026-12-28
 
 - Cancel filter prompts with Esc without losing results. Esc also closes the picker.

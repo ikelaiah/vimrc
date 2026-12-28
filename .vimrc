@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.1.1'
+let g:corporate_safe_vim_version = '2.2.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -617,7 +617,7 @@ endfunction
 
 " Source: src/projects.vim
 " Project lists keep paths separate from their displayed labels. No quickfix changes.
-function! s:OpenProjectRow() abort
+function! s:OpenProjectRow(...) abort
     let l:row = get(b:project_rows, line('.') - 3, {})
     if line('.') < 3 || empty(l:row)
         echo 'Select a result and press Enter'
@@ -657,7 +657,15 @@ function! s:OpenProjectRow() abort
         echom 'File no longer available: ' . l:row.path
         return
     endif
-    execute 'edit ' . fnameescape(l:row.path)
+    call s:HidePreview()
+    if a:0
+        let l:origin = b:picker_origin
+        close
+        if !win_gotoid(l:origin)
+            return
+        endif
+    endif
+    execute (a:0 ? a:1 : 'edit') . ' ' . fnameescape(l:row.path)
     call cursor(get(l:row, 'lnum', 1), get(l:row, 'col', 1))
     normal! zv
 endfunction
@@ -673,13 +681,39 @@ function! s:ProjectList(title, rows) abort
     let b:picker_origin = l:origin
     let b:list_title = a:title
     let b:all_rows = a:rows
+    let b:file_list = has_key(a:rows[0], 'path')
     call s:FilterRows('')
     nnoremap <silent> <buffer> f :call <SID>PromptFilter()<CR>
     nnoremap <silent> <buffer> <Esc> :close<CR>
     nnoremap <silent> <buffer> r :call <SID>FilterRows('')<CR>
     nnoremap <silent> <buffer> q :close<CR>
     nnoremap <silent> <buffer> <CR> :call <SID>OpenProjectRow()<CR>
+    if b:file_list
+        call s:FileKeys()
+    endif
     call cursor(3, 1)
+endfunction
+
+let s:picker_cache = {}
+augroup CorporateSafePicker
+    autocmd!
+    autocmd BufWritePost * let s:picker_cache = {}
+augroup END
+
+function! s:RefreshFiles() abort
+    let s:picker_cache = {}
+    if get(b:, 'discovery_list', 0)
+        call s:HidePreview()
+        close
+    endif
+    call s:ProjectFiles(s:ProjectRoot(), 0)
+endfunction
+
+function! s:FileResults(title, rows) abort
+    call s:ProjectList(a:title, a:rows)
+    if !empty(a:rows)
+        let b:discovery_list = 1
+    endif
 endfunction
 
 function! s:ProjectFiles(root, summary) abort
@@ -692,13 +726,34 @@ function! s:ProjectFiles(root, summary) abort
         echom 'Choose a relative file glob such as src/**/*.py'
         return
     endif
+    let l:skip = get(g:, 'corporate_safe_picker_exclude', [])
+    let l:max = get(g:, 'corporate_safe_picker_limit', 0)
+    let l:ttl = get(g:, 'corporate_safe_picker_cache_seconds', 30)
+    let l:key = string([a:root, l:glob, l:skip, l:max, &wildignore, &wildignorecase, &suffixes])
+    if !a:summary && l:ttl > 0 && get(s:picker_cache, 'key', '') ==# l:key
+                \ && localtime() - s:picker_cache.time < l:ttl
+        call s:FileResults(s:picker_cache.title . ' [cached]', s:picker_cache.rows)
+        return
+    endif
+    let l:limited = 0
+    echo 'Scanning ' . a:root . ' ... Ctrl-C interrupts'
+    redraw
     let l:prefix = substitute(a:root, '/$', '', '') . '/'
     for l:path in globpath(escape(a:root, ','), l:glob, 0, 1)
         if !filereadable(l:path)
             continue
         endif
-        let l:count += 1
         let l:name = strpart(l:path, strlen(l:prefix))
+        if !a:summary
+            if !empty(l:skip) && !empty(filter(split(l:name, '[/\\]')[:-2], 'index(l:skip, v:val) >= 0'))
+                continue
+            endif
+            if l:max > 0 && l:count >= l:max
+                let l:limited = 1
+                break
+            endif
+        endif
+        let l:count += 1
         if a:summary
             let l:ext = tolower(fnamemodify(l:name, ':e'))
             let l:ext = empty(l:ext) ? '(no extension)' : '.' . l:ext
@@ -708,7 +763,11 @@ function! s:ProjectFiles(root, summary) abort
         endif
     endfor
     if !a:summary
-        call s:ProjectList('Files in ' . a:root, l:rows)
+        let l:title = 'Files in ' . a:root . (l:limited ? ' [limit reached]' : '')
+        if l:ttl > 0
+            let s:picker_cache = {'key': l:key, 'time': localtime(), 'title': l:title, 'rows': l:rows}
+        endif
+        call s:FileResults(l:title, l:rows)
         return
     endif
     let l:lines = ['Project: ' . a:root, 'File glob: ' . l:glob,
@@ -779,6 +838,227 @@ command! CorporateSafeProjectSummary call <SID>ProjectFiles(<SID>ProjectRoot(), 
 command! CorporateSafeRecentProjects call <SID>RecentProjects()
 command! CorporateSafeBookmarks call <SID>ProjectLocations(1)
 command! CorporateSafeLocations call <SID>ProjectLocations(0)
+command! CorporateSafeRefresh call <SID>RefreshFiles()
+
+" Source: src/preview.vim
+" Read disk content only. Never :edit a file just to preview it.
+function! s:PreviewLines(path) abort
+    let l:size = getfsize(a:path)
+    if getftype(a:path) !=# 'file' || l:size < 0 || !filereadable(a:path)
+        return ['Unavailable or not a regular file']
+    endif
+    if l:size > get(g:, 'corporate_safe_preview_bytes', 262144)
+        return ['File too large for preview']
+    endif
+    try
+        let l:lines = readfile(a:path, 'b')
+    catch
+        return ['Cannot read this file']
+    endtry
+    " readfile() represents an embedded NUL as a newline inside a string.
+    if match(l:lines, '[\x00-\x08\x0a-\x0c\x0e-\x1f]') >= 0
+        return ['Binary file']
+    endif
+    return empty(l:size) ? ['Empty file'] : map(l:lines[:7], 'strpart(substitute(v:val, "\r$", "", ""), 0, 500)')
+endfunction
+
+function! s:HidePreview() abort
+    if exists('b:preview_id')
+        if win_id2win(b:preview_id) && getwinvar(b:preview_id, 'preview_owner', -1) == bufnr('%')
+            call win_execute(b:preview_id, 'close')
+        endif
+        unlet b:preview_id
+    endif
+endfunction
+
+function! s:UpdatePreview() abort
+    if !exists('b:preview_id') || !win_id2win(b:preview_id)
+                \ || getwinvar(b:preview_id, 'preview_owner', -1) != bufnr('%')
+        return
+    endif
+    let l:row = line('.') < 3 ? {} : get(b:project_rows, line('.') - 3, {})
+    let l:lines = empty(l:row) ? ['Select a file'] : ['Preview   ' . l:row.label] + s:PreviewLines(l:row.path)
+    let l:buf = winbufnr(b:preview_id)
+    call setbufvar(l:buf, '&readonly', 0)
+    call setbufvar(l:buf, '&modifiable', 1)
+    call deletebufline(l:buf, 1, '$')
+    call setbufline(l:buf, 1, l:lines)
+    call setbufvar(l:buf, '&modified', 0)
+    call setbufvar(l:buf, '&modifiable', 0)
+    call setbufvar(l:buf, '&readonly', 1)
+endfunction
+
+function! s:TogglePreview() abort
+    if exists('b:preview_id') && win_id2win(b:preview_id)
+        call s:HidePreview()
+        return
+    endif
+    let l:picker = win_getid()
+    let l:owner = bufnr('%')
+    try
+        botright 9new
+    catch /^Vim\%((\a\+)\)\=:E36/
+        echom 'More screen space needed for preview'
+        return
+    endtry
+    let w:preview_owner = l:owner
+    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nowrap nomodeline
+    setlocal nonumber norelativenumber nolist readonly nomodifiable undolevels=-1
+    nnoremap <silent> <buffer> q :close<CR>
+    let l:preview = win_getid()
+    call win_gotoid(l:picker)
+    let b:preview_id = l:preview
+    call s:UpdatePreview()
+endfunction
+
+" Also close our own preview after :q or replacing the list buffer.
+function! s:CloseOrphan(id, owner, timer) abort
+    if win_id2win(a:id) && getwinvar(a:id, 'preview_owner', -1) == a:owner && winnr('$') > 1
+        call win_execute(a:id, 'close')
+    endif
+endfunction
+
+function! s:FileKeys() abort
+    nnoremap <silent> <buffer> p :call <SID>TogglePreview()<CR>
+    nnoremap <silent> <buffer> v :call <SID>OpenProjectRow('vsplit')<CR>
+    nnoremap <silent> <buffer> s :call <SID>OpenProjectRow('split')<CR>
+    nnoremap <silent> <buffer> t :call <SID>OpenProjectRow('tabedit')<CR>
+    nnoremap <silent> <buffer> q :call <SID>HidePreview()<Bar>close<CR>
+    nnoremap <silent> <buffer> <Esc> :call <SID>HidePreview()<Bar>close<CR>
+    if exists('*timer_start')
+        autocmd BufWinLeave <buffer> if exists('b:preview_id') | call timer_start(0, function('<SID>CloseOrphan', [b:preview_id, bufnr('%')])) | endif
+    endif
+    autocmd CursorMoved <buffer> call s:UpdatePreview()
+endfunction
+
+" Source: src/personal.vim
+" Project-scoped paths. No additional history file for recent files.
+let s:pins = {}
+
+function! s:InsideProject(path) abort
+    return stridx(s:NormalizePath(a:path), substitute(s:ProjectRoot(), '/$', '', '') . '/') == 0
+endfunction
+
+function! s:PinStore() abort
+    if g:corporate_safe_no_local_state || !get(g:, 'corporate_safe_persist_favourites', 1)
+                \ || empty(s:session_dir) || !exists('*json_encode') || !exists('*json_decode')
+        return ''
+    endif
+    return s:session_dir . '/' . s:SessionKey(s:ProjectRoot()) . '.favourites.json'
+endfunction
+
+function! s:Pins() abort
+    let l:root = s:ProjectRoot()
+    if !has_key(s:pins, l:root)
+        let l:file = s:PinStore()
+        let l:paths = []
+        if !empty(l:file) && !empty(getftype(l:file))
+            try
+                if getftype(l:file) !=# 'file'
+                    throw 'Unsafe favourites path'
+                endif
+                let l:data = json_decode(join(readfile(l:file), "\n"))
+                if l:data.root !=# l:root || type(l:data.paths) != v:t_list
+                    throw 'Wrong project'
+                endif
+                for l:path in l:data.paths
+                    if type(l:path) != v:t_string || !s:InsideProject(l:path)
+                        throw 'Invalid project path'
+                    endif
+                    call add(l:paths, l:path)
+                endfor
+            catch
+                echom 'Cannot read favourites. Using memory only for this project.'
+                let s:pins[l:root] = {'paths': [], 'file': ''}
+                return s:pins[l:root]
+            endtry
+        endif
+        let s:pins[l:root] = {'paths': l:paths, 'file': l:file}
+    endif
+    return s:pins[l:root]
+endfunction
+
+function! s:TogglePin() abort
+    let l:picker = get(b:, 'favourite_list', 0)
+    if l:picker
+        if line('.') < 3 || line('.') - 3 >= len(b:project_rows)
+            return
+        endif
+        let l:path = b:project_rows[line('.') - 3].path
+    elseif &buftype ==# '' && !empty(expand('%:p')) && s:InsideProject(expand('%:p'))
+        let l:path = s:NormalizePath(expand('%:p'))
+    else
+        echom 'Choose a file in the startup project'
+        return
+    endif
+    let l:store = s:Pins()
+    let l:i = index(l:store.paths, l:path)
+    if l:i >= 0
+        call remove(l:store.paths, l:i)
+    elseif filereadable(l:path)
+        call insert(l:store.paths, l:path)
+    else
+        echom 'Save this file before adding it'
+        return
+    endif
+    let l:file = l:store.file
+    if !empty(l:file) && l:file ==# s:PinStore()
+        let l:tmp = l:file . '.' . getpid() . '.pending'
+        try
+            if !empty(getftype(l:tmp)) || index(['', 'file'], getftype(l:file)) < 0
+                throw 'Invalid path'
+            endif
+            let l:data = json_encode({'root': s:ProjectRoot(), 'paths': l:store.paths})
+            if writefile([l:data], l:tmp) || rename(l:tmp, l:file)
+                throw 'Write failed'
+            endif
+        catch
+            let l:store.file = ''
+        endtry
+    endif
+    if l:picker
+        call s:HidePreview()
+        close
+        call s:PersonalFiles(1)
+    endif
+    echom (l:i >= 0 ? 'Removed favourite' : 'Added favourite')
+                \ . (empty(l:store.file) || empty(s:PinStore()) ? ' (memory only)' : '')
+endfunction
+
+function! s:PersonalFiles(pinned) abort
+    let l:rows = []
+    let l:seen = {}
+    if a:pinned
+        let l:paths = s:Pins().paths
+    else
+        let l:buffers = sort(getbufinfo({'buflisted': 1}), {a,b -> get(b,'lastused',0) - get(a,'lastused',0)})
+        let l:paths = map(l:buffers, 'v:val.name') + (g:corporate_safe_no_local_state ? [] : v:oldfiles)
+    endif
+    for l:name in l:paths
+        if empty(l:name) || !s:InsideProject(l:name)
+            continue
+        endif
+        let l:path = s:NormalizePath(l:name)
+        if has_key(l:seen, l:path)
+            continue
+        endif
+        let l:seen[l:path] = 1
+        let l:missing = !filereadable(l:path)
+        if a:pinned || !l:missing
+            let l:label = strpart(l:path, strlen(substitute(s:ProjectRoot(), '/$', '', '') . '/'))
+            call add(l:rows, {'path': l:path, 'label': (l:missing ? '[missing] ' : '') . l:label})
+        endif
+    endfor
+    call s:ProjectList(a:pinned ? 'Favourites (d removes)' : 'Recent project files', l:rows)
+    if a:pinned && !empty(l:rows)
+        let b:favourite_list = 1
+        nnoremap <silent> <buffer> d :call <SID>TogglePin()<CR>
+    endif
+endfunction
+
+command! CorporateSafeFavourite call <SID>TogglePin()
+command! CorporateSafeFavourites call <SID>PersonalFiles(1)
+command! CorporateSafeRecentFiles call <SID>PersonalFiles(0)
 
 " Source: src/interactive.vim
 " Keep the original records so filtering never has to parse displayed text.
@@ -827,11 +1107,15 @@ function! s:FilterRows(query) abort
     setlocal modifiable
     silent %delete _
     let l:hint = 'f filter   r reset   / search   Enter select   q close'
+    if get(b:, 'file_list', 0)
+        let l:hint = 'f filter  r reset  p preview  v/s split  t tab  Enter open  q close'
+    endif
     let l:labels = map(copy(b:project_rows), 'v:val.label')
     call setline(1, [b:list_title . ' (' . len(l:labels) . ')', l:hint]
                 \ + (empty(l:labels) ? ['No matches. Press r to reset.'] : l:labels))
     setlocal nomodifiable nomodified
     call cursor(3, 1)
+    call s:UpdatePreview()
 endfunction
 
 function! s:PickBuffer() abort
@@ -865,7 +1149,10 @@ function! s:Palette(dashboard) abort
                 \ ['Recent projects', 'CorporateSafeRecentProjects'],
                 \ ['Bookmarks', 'CorporateSafeBookmarks'],
                 \ ['Recent locations', 'CorporateSafeLocations'],
-                \ ['Switch buffer', 'CorporateSafeBuffers']]
+                \ ['Switch buffer', 'CorporateSafeBuffers'],
+                \ ['Favourites', 'CorporateSafeFavourites'],
+                \ ['Recent files', 'CorporateSafeRecentFiles'],
+                \ ['Refresh file list', 'CorporateSafeRefresh']]
     if !a:dashboard
         call extend(l:items, [
                     \ ['Project dashboard', 'CorporateSafeDashboard'],
@@ -875,7 +1162,31 @@ function! s:Palette(dashboard) abort
                     \ ['Health and diagnostics', 'CorporateSafeHealth']])
     endif
     let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
+    if a:dashboard
+        let l:title .= printf('   Buffers %d   Favourites %d', len(getbufinfo({'buflisted': 1})), len(s:Pins().paths))
+        call extend(l:items, [['Search project', 'CorporateSafeDashboardSearch'],
+                    \ ['Health', 'CorporateSafeHealth'], ['Keyboard shortcuts', 'CorporateSafeShortcuts']])
+        " Lowercase f and r already filter and reset all pickers.
+        let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 's', 'h', '?']
+        for l:i in range(len(l:items))
+            let l:items[l:i][0] = '[' . l:keys[l:i] . '] ' . l:items[l:i][0]
+        endfor
+    endif
     call s:ProjectList(l:title, map(l:items, '{"label": v:val[0], "action": v:val[1]}'))
+    if a:dashboard
+        for l:i in range(len(l:items))
+            execute 'nnoremap <silent> <buffer> ' . l:keys[l:i] . ' :call <SID>DashboardAction(' . l:i . ')<CR>'
+        endfor
+    endif
+endfunction
+
+function! s:DashboardAction(index) abort
+    let l:action = b:all_rows[a:index].action
+    let l:origin = b:picker_origin
+    close
+    if win_gotoid(l:origin)
+        execute l:action
+    endif
 endfunction
 
 function! s:PickShortcut() abort
@@ -923,6 +1234,7 @@ command! CorporateSafeShortcuts call <SID>PickShortcut()
 command! CorporateSafeHistory call <SID>PickHistory()
 command! CorporateSafeBuffers call <SID>PickBuffer()
 command! CorporateSafeFocus call <SID>Focus()
+command! CorporateSafeDashboardSearch call <SID>PromptProjectGrep()
 
 " Source: src/legacy.vim
 " ----------------------------------------------------------
@@ -2669,6 +2981,10 @@ nnoremap <leader>a :CorporateSafePalette<CR>
 nnoremap <leader>Pd :CorporateSafeDashboard<CR>
 nnoremap <leader>: :CorporateSafeHistory<CR>
 nnoremap <leader>Pf :CorporateSafeFiles<CR>
+nnoremap <leader>Pa :CorporateSafeFavourite<CR>
+nnoremap <leader>Pm :CorporateSafeFavourites<CR>
+nnoremap <leader>Pl :CorporateSafeRecentFiles<CR>
+nnoremap <leader>Pu :CorporateSafeRefresh<CR>
 nnoremap <leader>Ps :CorporateSafeProjectSummary<CR>
 nnoremap <leader>Pr :CorporateSafeRecentProjects<CR>
 nnoremap <leader>fm :CorporateSafeBookmarks<CR>
@@ -2786,6 +3102,10 @@ let s:help_pages['P'] = [
         \ '  <Space>Pd        Project dashboard',
         \ '  <Space>:         Review recent commands',
         \ '  <Space>Pf        Browse files (f filters, / searches)',
+        \ '  <Space>Pa        Toggle current file favourite',
+        \ '  <Space>Pm        Browse project favourites',
+        \ '  <Space>Pl        Browse recent project files',
+        \ '  <Space>Pu        Refresh project file picker',
         \ '  <Space>Ps        Count files by extension',
         \ '  <Space>Pr        Browse recently saved projects',
         \ '  <Space>fm        Bookmarks (set with mA to mZ)',

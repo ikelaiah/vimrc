@@ -16,6 +16,8 @@ commands as `python3 scripts/build.py`.
 | src/storage.vim | Backup, swap, undo and large files |
 | src/search.vim | Project search and quickfix |
 | src/projects.vim | Project lists and bookmarks |
+| src/personal.vim | Favourites and project file history |
+| src/preview.vim | Read-only preview and file-list controls |
 | src/interactive.vim | Picker filters, actions and focus mode |
 | src/legacy.vim | Definitions, references and inspection |
 | src/git.vim | Optional Git commands |

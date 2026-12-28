@@ -398,6 +398,9 @@ jobs:
       - name: Report startup and peak memory
         run: python3 tests/startup.py
 
+      - name: Check previews, cache and project favourites
+        run: python3 tests/discovery.py
+
       - name: Benchmark 10,000 project files
         run: python3 tests/picker.py
 
