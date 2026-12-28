@@ -458,7 +458,8 @@ function! s:SetQuickfixList(items, title) abort
     call setqflist([], ' ', {'items': a:items, 'title': a:title})
 endfunction
 
-function! s:ProjectGrep(pattern, glob) abort
+function! s:ProjectGrep(pattern, glob, ...) abort
+    let l:mode = a:0 ? a:1 : 'regex'
     let l:pattern = a:pattern
     if empty(l:pattern)
         echom 'Project search cancelled. Previous results are unchanged.'
@@ -473,11 +474,16 @@ function! s:ProjectGrep(pattern, glob) abort
         return
     endif
 
+    let l:query = {'text': a:pattern, 'mode': l:mode, 'glob': l:glob, 'cwd': getcwd()}
+    if l:mode !=# 'regex'
+        let l:pattern = (l:mode ==# 'exact' ? '\C' : '\c') . '\V' . escape(a:pattern, '\')
+    endif
     let @/ = l:pattern
     try
         let l:limit = max([0, get(g:, 'corporate_safe_search_limit', 0)])
         let l:count = l:limit ? string(l:limit + 1) : ''
-        execute 'silent ' . l:count . 'vimgrep /' . escape(l:pattern, '/') . '/gj ' . l:glob
+        " Reuse @/ so punctuation in the pattern never enters the Ex command.
+        execute 'silent ' . l:count . 'vimgrep //gj ' . l:glob
     catch /^Vim\%((\a\+)\)\=:E\%(77\|479\)\>/
         cclose
         echom 'No files matched ' . l:glob . '. Check the project directory and glob.'
@@ -502,6 +508,10 @@ function! s:ProjectGrep(pattern, glob) abort
     else
         call setqflist([], 'a', {'title': l:title})
     endif
+    let l:query.truncated = l:truncated
+    let l:query.count = l:truncated ? l:limit : l:size
+    call setqflist([], 'a', {'context': {'corporate_search': l:query}})
+    call s:RememberQuery(l:query)
     copen
     wincmd p
     echom l:truncated ? 'Showing first ' . l:limit . ' matches. Narrow the glob for more detail.' : 'Project search matches: ' . l:size . ' in ' . l:glob
@@ -615,6 +625,118 @@ function! s:QuickfixHistory(direction) abort
     endtry
 endfunction
 
+" Source: src/results.vim
+" Queries are kept in memory. Quickfix context belongs to its own list.
+let s:search_history = []
+
+function! s:RememberQuery(query) abort
+    let l:limit = max([0, get(g:, 'corporate_safe_search_history_limit', 20)])
+    call filter(s:search_history, 'v:val !=# a:query')
+    call insert(s:search_history, a:query)
+    if len(s:search_history) > l:limit
+        call remove(s:search_history, l:limit, -1)
+    endif
+endfunction
+
+function! s:RunQuery(query, edit) abort
+    if getcwd() !=# a:query.cwd
+        echom 'Return to the original search directory: ' . a:query.cwd
+        return
+    endif
+    let l:text = a:edit ? input('Search (' . a:query.mode . '): ', a:query.text) : a:query.text
+    if empty(l:text)
+        return
+    endif
+    let l:glob = a:edit ? input('Files: ', a:query.glob) : a:query.glob
+    call s:ProjectGrep(l:text, l:glob, a:query.mode)
+endfunction
+
+function! s:SearchHistory(repeat) abort
+    if empty(s:search_history)
+        echom 'No recent searches'
+    elseif a:repeat
+        call s:RunQuery(s:search_history[0], 0)
+    else
+        let l:rows = []
+        for l:q in s:search_history
+            let l:label = printf('%s  %s  %s  (%d%s)', l:q.mode, l:q.text, l:q.glob, l:q.count, l:q.truncated ? '+' : '')
+            call add(l:rows, {'label': l:label, 'query': l:q})
+        endfor
+        call s:ProjectList('Search history (Enter repeats, e edits)', l:rows)
+        nnoremap <silent> <buffer> e :call <SID>OpenProjectRow('edit')<CR>
+    endif
+endfunction
+
+function! s:Literal(text, exact) abort
+    if !empty(a:text)
+        let l:glob = input('Files: ', g:corporate_safe_search_glob)
+        call s:ProjectGrep(a:text, l:glob, a:exact ? 'exact' : 'literal')
+    endif
+endfunction
+
+function! s:VisualLiteral() abort
+    let l:first = getpos("'<")
+    let l:last = getpos("'>")
+    if l:first[1] != l:last[1]
+        echom 'Select text on one line'
+        return
+    endif
+    let l:line = getline(l:first[1])
+    let l:end = l:last[2] - 1
+    if &selection !=# 'exclusive'
+        let l:end += strlen(matchstr(strpart(l:line, l:end), '^.'))
+    endif
+    call s:Literal(strpart(l:line, l:first[2] - 1, l:end - l:first[2] + 1),
+                \ get(g:, 'corporate_safe_search_case_sensitive', 0))
+endfunction
+
+function! s:SearchResults(stats) abort
+    let l:list = getqflist({'context': 1, 'items': 1})
+    if type(l:list.context) != v:t_dict || !has_key(l:list.context, 'corporate_search')
+        echom 'Select a project search in quickfix first'
+        return
+    endif
+    let l:q = l:list.context.corporate_search
+    let l:files = {}
+    let l:types = {}
+    let l:rows = []
+    for l:item in l:list.items
+        let l:name = bufname(l:item.bufnr)
+        let l:files[l:name] = get(l:files, l:name, 0) + 1
+        if a:stats
+            let l:ext = fnamemodify(l:name, ':e')
+            let l:ext = empty(l:ext) ? '(no extension)' : '.' . l:ext
+            let l:types[l:ext] = get(l:types, l:ext, 0) + 1
+        else
+            let l:label = printf('%s:%d:%d  %s', l:name, l:item.lnum, l:item.col, l:item.text)
+            call add(l:rows, {'label': l:label, 'path': fnamemodify(l:name, ':p'), 'lnum': l:item.lnum,
+                        \ 'col': l:item.col, 'width': max([1, get(l:item, 'end_col', 0) - l:item.col])})
+        endif
+    endfor
+    let l:title = printf('%s   %d matches in %d files%s', l:q.text, len(l:list.items), len(l:files),
+                \ l:q.truncated ? ' [truncated]' : '')
+    if a:stats
+        let l:lines = [l:title, '', 'By extension']
+        for l:key in sort(keys(l:types))
+            call add(l:lines, printf('%6d  %s', l:types[l:key], l:key))
+        endfor
+        call extend(l:lines, ['', 'Most matches'])
+        for l:name in sort(keys(l:files), {a,b -> l:files[b] - l:files[a]})[:9]
+            call add(l:lines, printf('%6d  %s', l:files[l:name], l:name))
+        endfor
+        call s:ShowLegacyScratch('Corporate-Safe-Search-Statistics', l:lines)
+    else
+        call s:ProjectList(l:title, l:rows)
+    endif
+endfunction
+
+command! -bang CorporateSafeLiteral call <SID>Literal(input('Literal text: '), <bang>0 || get(g:, 'corporate_safe_search_case_sensitive', 0))
+command! CorporateSafeResults call <SID>SearchResults(0)
+command! CorporateSafeStatistics call <SID>SearchResults(1)
+command! CorporateSafeSearchHistory call <SID>SearchHistory(0)
+command! CorporateSafeRepeat call <SID>SearchHistory(1)
+command! CorporateSafeClearSearchHistory let s:search_history = []
+
 " Source: src/projects.vim
 " Project lists keep paths separate from their displayed labels. No quickfix changes.
 function! s:OpenProjectRow(...) abort
@@ -630,7 +752,9 @@ function! s:OpenProjectRow(...) abort
             echom 'Original window closed'
             return
         endif
-        if has_key(l:row, 'buffer')
+        if has_key(l:row, 'query')
+            call s:RunQuery(l:row.query, a:0 && a:1 ==# 'edit')
+        elseif has_key(l:row, 'buffer')
             if buflisted(l:row.buffer)
                 execute 'buffer ' . l:row.buffer
             else
@@ -842,7 +966,7 @@ command! CorporateSafeRefresh call <SID>RefreshFiles()
 
 " Source: src/preview.vim
 " Read disk content only. Never :edit a file just to preview it.
-function! s:PreviewLines(path) abort
+function! s:PreviewLines(path, row) abort
     let l:size = getfsize(a:path)
     if getftype(a:path) !=# 'file' || l:size < 0 || !filereadable(a:path)
         return ['Unavailable or not a regular file']
@@ -858,6 +982,13 @@ function! s:PreviewLines(path) abort
     " readfile() represents an embedded NUL as a newline inside a string.
     if match(l:lines, '[\x00-\x08\x0a-\x0c\x0e-\x1f]') >= 0
         return ['Binary file']
+    endif
+    if has_key(a:row, 'width')
+        let l:n = get(g:, 'corporate_safe_search_context_lines', 3)
+        let l:first = max([1, a:row.lnum - max([0, l:n])])
+        let l:last = a:row.lnum + max([0, l:n])
+        let a:row.highlight = [a:row.lnum - l:first + 2, a:row.col, a:row.width]
+        return map(l:lines[l:first - 1 : l:last - 1], 'substitute(v:val, "\r$", "", "")')
     endif
     return empty(l:size) ? ['Empty file'] : map(l:lines[:7], 'strpart(substitute(v:val, "\r$", "", ""), 0, 500)')
 endfunction
@@ -877,7 +1008,10 @@ function! s:UpdatePreview() abort
         return
     endif
     let l:row = line('.') < 3 ? {} : get(b:project_rows, line('.') - 3, {})
-    let l:lines = empty(l:row) ? ['Select a file'] : ['Preview   ' . l:row.label] + s:PreviewLines(l:row.path)
+    if has_key(l:row, 'highlight')
+        unlet l:row.highlight
+    endif
+    let l:lines = empty(l:row) ? ['Select a file'] : ['Preview   ' . l:row.label] + s:PreviewLines(l:row.path, l:row)
     let l:buf = winbufnr(b:preview_id)
     call setbufvar(l:buf, '&readonly', 0)
     call setbufvar(l:buf, '&modifiable', 1)
@@ -886,6 +1020,11 @@ function! s:UpdatePreview() abort
     call setbufvar(l:buf, '&modified', 0)
     call setbufvar(l:buf, '&modifiable', 0)
     call setbufvar(l:buf, '&readonly', 1)
+    call win_execute(b:preview_id, 'call clearmatches()')
+    if has_key(l:row, 'highlight')
+        call win_execute(b:preview_id, 'call matchaddpos("Search", [' . string(l:row.highlight) . '])')
+        call win_execute(b:preview_id, 'call cursor(' . l:row.highlight[0] . ',' . l:row.col . ') | normal! zz')
+    endif
 endfunction
 
 function! s:TogglePreview() abort
@@ -1155,6 +1294,12 @@ function! s:Palette(dashboard) abort
                 \ ['Refresh file list', 'CorporateSafeRefresh']]
     if !a:dashboard
         call extend(l:items, [
+                    \ ['Literal project search', 'CorporateSafeLiteral'],
+                    \ ['Browse search results', 'CorporateSafeResults'],
+                    \ ['Search history', 'CorporateSafeSearchHistory'],
+                    \ ['Repeat last search', 'CorporateSafeRepeat'],
+                    \ ['Clear search history', 'CorporateSafeClearSearchHistory'],
+                    \ ['Search statistics', 'CorporateSafeStatistics'],
                     \ ['Project dashboard', 'CorporateSafeDashboard'],
                     \ ['Find keyboard shortcuts', 'CorporateSafeShortcuts'],
                     \ ['Review recent commands', 'CorporateSafeHistory'],
@@ -2977,6 +3122,13 @@ nnoremap <leader>G? :call <SID>ShowHelp('G')<CR>
 nnoremap <leader>b? :call <SID>ShowHelp('b')<CR>
 nnoremap <leader>t? :call <SID>ShowHelp('t')<CR>
 nnoremap <leader>s? :call <SID>ShowHelp('s')<CR>
+nnoremap <leader>r? :call <SID>ShowHelp('r')<CR>
+nnoremap <leader>rg :CorporateSafeLiteral<CR>
+vnoremap <leader>rg :<C-U>call <SID>VisualLiteral()<CR>
+nnoremap <leader>rs :CorporateSafeResults<CR>
+nnoremap <leader>rh :CorporateSafeSearchHistory<CR>
+nnoremap <leader>rl :CorporateSafeRepeat<CR>
+nnoremap <leader>ri :CorporateSafeStatistics<CR>
 nnoremap <leader>a :CorporateSafePalette<CR>
 nnoremap <leader>Pd :CorporateSafeDashboard<CR>
 nnoremap <leader>: :CorporateSafeHistory<CR>
@@ -3084,7 +3236,7 @@ nnoremap <leader>ss :call <SID>SaveCurrentSession(0)<CR>
 nnoremap <leader>sr :call <SID>RestoreCurrentSession(1)<CR>
 nnoremap <leader>sd :call <SID>DeleteCurrentSession()<CR>
 
-let s:help_topics = ['?', 'P', 'f', 'c', 'G', 'b', 't', 's']
+let s:help_topics = ['?', 'r', 'P', 'f', 'c', 'G', 'b', 't', 's']
 let s:help_pages = {}
 let s:help_pages['?'] = [
         \ '  Space a  Command palette               Space e  Toggle sidebar',
@@ -3094,7 +3246,17 @@ let s:help_pages['?'] = [
         \ '  Space f?  Files and code               Space c?  Search and quickfix',
         \ '  Space G?  Git (optional)               Space b?  Buffers and windows',
         \ '  Space t?  Editing                      Space s?  Sessions',
+        \ '  Space r?  Search tools',
         \ '  :CorporateSafeHealth   Diagnostics',
+        \ ]
+let s:help_pages['r'] = [
+        \ 'Search tools',
+        \ '  <Space>rg        Search literal text',
+        \ '  <Space>rg        Search selected text (Visual)',
+        \ '  <Space>rs        Browse search matches',
+        \ '  <Space>rh        Review search history',
+        \ '  <Space>rl        Repeat last search',
+        \ '  <Space>ri        Summarise search matches',
         \ ]
 let s:help_pages['P'] = [
         \ 'Projects',

@@ -11,6 +11,16 @@
 ?	nnoremap <leader>t? :call <SID>ShowHelp('t')<CR>	Editing
 ?	nnoremap <leader>s? :call <SID>ShowHelp('s')<CR>	Sessions
 
+?	nnoremap <leader>r? :call <SID>ShowHelp('r')<CR>	Search tools
+
+## r Search tools
+r	nnoremap <leader>rg :CorporateSafeLiteral<CR>	Search literal text
+r	vnoremap <leader>rg :<C-U>call <SID>VisualLiteral()<CR>	Search selected text
+r	nnoremap <leader>rs :CorporateSafeResults<CR>	Browse search matches
+r	nnoremap <leader>rh :CorporateSafeSearchHistory<CR>	Review search history
+r	nnoremap <leader>rl :CorporateSafeRepeat<CR>	Repeat last search
+r	nnoremap <leader>ri :CorporateSafeStatistics<CR>	Summarise search matches
+
 ## P Projects
 P*	nnoremap <leader>a :CorporateSafePalette<CR>	Command palette
 P	nnoremap <leader>Pd :CorporateSafeDashboard<CR>	Project dashboard
