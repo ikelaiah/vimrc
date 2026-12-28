@@ -91,3 +91,30 @@ For a one-off change, `Space Ui` accepts widths from 1 to 16 and keeps the
 current tab policy. It leaves the existing text and other buffers alone.
 
 [All settings](configuration.md) · [Back to overview](../README.md)
+
+## Draft, compare and export
+
+Open a file in the language you want to customise. Press `Space Uc` or
+run :CorporateSafeConfigure. Select a row and press Enter. Type a value
+and press Enter again. Empty input cancels. Press x to remove an override.
+The draft stays in memory when you close the window with q. Restarting
+discards it. The editor never changes your active startup profile.
+
+- d or :CorporateSafeDefaults compares the draft with factory settings.
+  Inherit means the normal filetype rules apply.
+- e or :CorporateSafeExport previews a Vim script. Press s there to save
+  a **new** file, or q to close. Saving is an explicit disk write, even
+  when private mode is active.
+- Outside the editor, use `Space Ud` for comparison and `Space Ue` for export.
+
+The export contains the chosen profile, supported explicit options and
+validated filetype preferences for all languages. It omits unrelated Vim
+settings, paths, session contents and search history. Keep any hand-written
+settings outside the editor's scope. Search and picker limits accept 0
+through 99999999. Timeout accepts 1 through 60000 ms. The private profile
+locks storage, automatic sessions and clipboard sharing.
+
+Review the snippet and merge the assignments into your personal startup
+file before the loader. Replace matching assignments, preserving unrelated
+settings. Restart and check :CorporateSafeSettings. With the single-file
+installation, put your preferences above the distributed code instead.

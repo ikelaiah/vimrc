@@ -40,6 +40,12 @@ qa!
                        cwd=project, env=dict(os.environ, HOME=str(home), COLORTERM='truecolor'),
                        stdin=subprocess.DEVNULL, check=True, timeout=20)
         assert (root / 'ok').read_text().strip() == 'passed'
+        if (project / 'my prefs.vim').exists():
+            startup = home / '.vimrc'
+            startup.write_bytes((project / 'my prefs.vim').read_bytes() + config.read_bytes())
+            subprocess.run(['vim', '-Nu', startup, '-es', 'sample.py',
+                            "+if &shiftwidth != 3 || &wrap || g:corporate_safe_search_limit != 340 || g:corporate_safe_picker_limit != 2000 | cquit | endif",
+                            '+qa!'], cwd=project, env=dict(os.environ, HOME=str(home)), check=True, timeout=20)
         if private:
             assert set(home.rglob('*')) == ({startup} if installed else set()), list(home.rglob('*'))
             assert sorted(p.name for p in project.iterdir()) == ['.vimrc', 'sample.py']
@@ -123,3 +129,32 @@ call assert_equal(3, &shiftwidth)
 CorporateSafeSettings
 call assert_match('invalid filetype preference', join(getline(1,'$')))
 """)
+check("let g:corporate_safe_filetypes={'python':{'wrap':0,'indent':5},'bad':{'column':'oops'}}", r"""
+call feedkeys(" Uc\<CR>large\<CR>jj\<CR>340\<CR>", 'xt')
+call assert_match('340', getline(5))
+call feedkeys("\<CR>999999999\<CR>d", 'xt')
+call assert_match('340', getline(5))
+call feedkeys("q12G\<CR>3\<CR>e", 'xt')
+call assert_match('Personal preferences', getline(1))
+call assert_false(join(getline(1,'$')) =~# 'oops')
+call feedkeys("ssample.py\<CR>", 'xt')
+call assert_equal(['print("test")'], readfile('sample.py'))
+call feedkeys("smy prefs.vim\<CR>", 'xt')
+call assert_equal(getline(1,'$'), readfile('my prefs.vim'))
+call feedkeys('qq', 'xt')
+call assert_equal(5, &shiftwidth)
+call assert_false(exists('g:corporate_safe_search_limit'))
+source my\ prefs.vim
+call assert_equal(340, g:corporate_safe_search_limit)
+call assert_equal(3, g:corporate_safe_filetypes.python.indent)
+call assert_equal('large', g:corporate_safe_profile)
+""")
+check("let g:corporate_safe_profile='private' | let g:corporate_safe_auto_sessions=1", r"""
+call feedkeys(" Uc10G\<CR>0x", 'xt')
+call assert_match('Disable local state\s\+1', getline(10))
+call feedkeys('q', 'xt')
+CorporateSafeExport
+call assert_false(join(getline(1,'$')) =~# 'auto_sessions')
+call feedkeys('q', 'xt')
+call assert_equal(0, g:corporate_safe_auto_sessions)
+""", private=True)

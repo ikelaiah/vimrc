@@ -30,6 +30,9 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
+| `Space Uc` | Draft startup preferences |
+| `Space Ue` | Preview preference export |
+| `Space Ud` | Compare draft with defaults |
 | `Space Up` | Browse startup profiles |
 | `Space Us` | Inspect active settings |
 | `Space Ui` | Set indent width for this buffer |
