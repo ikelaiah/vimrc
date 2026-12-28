@@ -93,6 +93,9 @@ function! s:Dependencies(path) abort
         endif
     endfor
     call s:ProjectList(s:IndexTitle('Dependencies  ' . fnamemodify(a:path, ':t'), {'limited':l:partial}), l:rows)
+    if !empty(l:rows)
+        call s:RememberInvestigation('dependencies', '', a:path)
+    endif
 endfunction
 
 command! CorporateSafeDependencies call <SID>Dependencies(expand('%:p'))

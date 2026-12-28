@@ -59,6 +59,11 @@ call assert_equal('def resolve():', getline(1))
 call assert_equal('def lookup():', readfile(file)[0])
 undo
 call assert_equal('def lookup():', getline(1))
+call feedkeys(' Is', 'xt')
+call assert_match('lookup', getline(3))
+call feedkeys('qgg0w Ia', 'xt')
+call assert_match('lookup', getline(1))
+call feedkeys('q', 'xt')
 CorporateSafeOutline
 call assert_equal(1, len(getqflist()))
 cclose

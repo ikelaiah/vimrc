@@ -1,6 +1,8 @@
 set nomore lines=42
 let g:corporate_safe_auto_sessions = 0
 let sid = matchstr(maparg(' ss', 'n'), '<SNR>\d\+_')
+let short = call(sid . 'SourceRow', ['a.py', 'def f():', 1, 'f', 'def'])
+call assert_equal(5, short.col)
 let cases = [
     \ ['py', 'async def lookup(user):', 'lookup'],
     \ ['py', 'class Customer:', 'Customer'],

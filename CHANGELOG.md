@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-28
+
+- Review likely definitions, reference lines, calls and related test files with `Space Ia`.
+- Browse project symbols with `Space Is` and the current outline with `Space Io`. The first scan runs on demand. Use `Space Iu` to refresh saved files.
+- Follow call candidates with `Space Ic`, inspect dependencies with `Space Id` and reopen investigations with `Space Ih`.
+- Check limits in `:CorporateSafeHealth`. See `docs/investigation.md` for supported heuristics and limitations. The standalone install and existing session format are unchanged.
+
 ## [2.3.1] - 2026-12-28
 
 - Limit retained replacement snapshots to 16 MiB by default. Create target buffers only after confirmation.

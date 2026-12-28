@@ -21,6 +21,11 @@ commands as `python3 scripts/build.py`.
 | src/personal.vim | Favourites and project file history |
 | src/preview.vim | Read-only preview and file-list controls |
 | src/interactive.vim | Picker filters, actions and focus mode |
+| src/symbols.vim | Declaration discovery and lazy symbol index |
+| src/hierarchy.vim | Incoming calls, outgoing calls and bounded traversal |
+| src/dependencies.vim | Import and reverse reference candidates |
+| src/impact.vim | Impact evidence and test candidates |
+| src/investigation.vim | In-memory investigation navigation |
 | src/legacy.vim | Definitions, references and inspection |
 | src/git.vim | Optional Git commands |
 | src/sessions.vim | Project roots and session lifecycle |
@@ -96,6 +101,10 @@ For v2.3 search changes, run `python3 tests/search_benchmark.py` to filter
 `python3 tests/replacement.py` on Linux to verify on-disk bytes, skipped
 targets, literal replacement, undo and interruption during the second file.
 The interruption test sends SIGINT to its own disposable Vim process.
+
+Run `bash tests/symbols.sh` for language and navigation fixtures and
+`python3 tests/symbol_benchmark.py` for 5,000 symbols. Compare cold scans
+separately from cached opening, filtering and contextual preview.
 
 ## Recovering a hosted runner failure
 

@@ -88,6 +88,11 @@ let g:corporate_safe_large_file_bytes = 5242880
 
 [Back to the overview](../README.md)
 
+## Code investigation
+
+See [investigation settings](investigation.md#settings-and-privacy) for
+the analysis glob, cache, call depth and history controls.
+
 ## Large project search and profiling
 
 Keep deep find enabled and replace the unrestricted recursive path with

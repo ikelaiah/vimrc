@@ -29,6 +29,9 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
+| `Space Ih` | Open investigation history |
+| `Space Ib` | Previous investigation |
+| `Space In` | Next investigation |
 | `Space Ia` | Review change impact |
 | `Space Ic` | Explore call hierarchy |
 | `Space Ii` | Find incoming calls |

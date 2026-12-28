@@ -428,6 +428,12 @@ jobs:
       - name: Check previews, cache and project favourites
         run: python3 tests/discovery.py
 
+      - name: Measure symbol indexing and picker latency
+        run: |
+          set -o pipefail
+          python3 tests/symbol_benchmark.py | tee -a "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+
       - name: Benchmark result filtering and preview
         run: |
           set -o pipefail

@@ -3,7 +3,7 @@ function! s:Evidence(data, symbol) abort
     let l:out = {'definitions': [], 'references': [], 'incoming': [], 'outgoing': [], 'tests': [], 'limited': a:data.limited}
     let l:defs = {}
     for l:row in a:data.rows
-        let l:defs[l:row.path . ':' . l:row.lnum] = l:row.symbol
+        let l:defs[l:row.path . ':' . l:row.lnum] = l:row
         if l:row.symbol ==# a:symbol
             call add(l:out.definitions, l:row)
         endif
@@ -21,7 +21,8 @@ function! s:Evidence(data, symbol) abort
             if strlen(l:text) > 4096 || l:text =~# '^\s*$' || s:LegacyIsCommentLine(l:text)
                 continue
             endif
-            let l:decl = get(l:defs, l:path . ':' . l:n, '')
+            let l:definition = get(l:defs, l:path . ':' . l:n, {})
+            let l:decl = get(l:definition, 'symbol', '')
             if !empty(l:decl)
                 let l:owner = l:decl
                 let l:indent = match(l:text, '\S')
@@ -44,7 +45,7 @@ function! s:Evidence(data, symbol) abort
             if l:owner ==# a:symbol || l:text =~# l:pattern
                 for l:call in s:LegacyCallCandidatesFromLine(l:text, l:n)
                     let l:name = substitute(l:call.name, '^.*\.', '', '')
-                    if !empty(l:decl) && l:name ==# l:decl && l:call.col == match(l:text, '\V' . escape(l:name, '\')) + 1
+                    if !empty(l:decl) && l:name ==# l:decl && l:call.col == l:definition.col
                         continue
                     endif
                     if l:name !=# a:symbol && l:owner !=# a:symbol

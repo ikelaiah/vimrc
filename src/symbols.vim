@@ -58,7 +58,9 @@ function! s:AnalysisLines(path) abort
 endfunction
 
 function! s:SourceRow(path, line, number, name, kind) abort
-    let l:col = max([0, stridx(a:line, a:name)]) + 1
+    " A short name like f must not select the f in def or function.
+    let l:start = a:name =~# '^\k\+$' ? match(a:line, '\C\V\<' . escape(a:name, '\') . '\>') : -1
+    let l:col = max([0, l:start < 0 ? stridx(a:line, a:name) : l:start]) + 1
     return {'path': a:path, 'lnum': a:number, 'col': l:col, 'source_text': a:line,
                 \ 'width': max([1, strlen(a:name)]), 'symbol': a:name, 'kind': a:kind,
                 \ 'label': printf('[%s] %s  %s:%d', a:kind, a:name, fnamemodify(a:path, ':.'), a:number)}
