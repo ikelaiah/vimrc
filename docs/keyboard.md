@@ -29,6 +29,12 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
+| `Space Ia` | Review change impact |
+| `Space Ic` | Explore call hierarchy |
+| `Space Ii` | Find incoming calls |
+| `Space IO` | Find outgoing calls |
+| `Space Id` | Inspect file dependencies |
+| `Space It` | Find related tests |
 | `Space Is` | Explore project symbols |
 | `Space Io` | Browse current outline |
 | `Space Iu` | Refresh symbol index |

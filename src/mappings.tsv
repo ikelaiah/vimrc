@@ -16,6 +16,12 @@
 ?	nnoremap <leader>I? :call <SID>ShowHelp('I')<CR>	Code investigation
 
 ## I Code investigation
+I	nnoremap <leader>Ia :CorporateSafeImpact<CR>	Review change impact
+I	nnoremap <leader>Ic :CorporateSafeHierarchy<CR>	Explore call hierarchy
+I	nnoremap <leader>Ii :CorporateSafeIncoming<CR>	Find incoming calls
+I	nnoremap <leader>IO :CorporateSafeOutgoingPicker<CR>	Find outgoing calls
+I	nnoremap <leader>Id :CorporateSafeDependencies<CR>	Inspect file dependencies
+I	nnoremap <leader>It :CorporateSafeTests<CR>	Find related tests
 I	nnoremap <leader>Is :CorporateSafeSymbols<CR>	Explore project symbols
 I	nnoremap <leader>Io :CorporateSafeOutlinePicker<CR>	Browse current outline
 I	nnoremap <leader>Iu :CorporateSafeRefreshSymbols<CR>	Refresh symbol index

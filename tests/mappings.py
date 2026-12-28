@@ -28,6 +28,10 @@ for row in Path('src/mappings.tsv').read_text().splitlines():
     page = vimrc.split(f"let s:help_pages['{group[0]}'] = [", 1)[1].split('\\ ]', 1)[0]
     assert label.replace("'", "''") in page
 
+# A later command! with the same name silently replaces an existing action.
+commands = re.findall(r'^command! .*?\b(CorporateSafe\w+)\b', vimrc, re.M)
+assert len(commands) == len(set(commands)), 'Duplicate CorporateSafe command'
+
 # Every palette action and generated CorporateSafe command must exist.
 defined = set(re.findall(r'^command! .*?\b(CorporateSafe\w+)\b', vimrc, re.M))
 palette = Path('src/interactive.vim').read_text()

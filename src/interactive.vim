@@ -47,6 +47,7 @@ function! s:FilterRows(query) abort
     if get(b:, 'file_list', 0)
         let l:hint = 'f filter  r reset  p preview  v/s split  t tab  Enter open  q close'
     endif
+    let l:hint = get(b:, "analysis_hint", l:hint)
     let l:labels = map(copy(b:project_rows), 'v:val.label')
     call setline(1, [b:list_title . ' (' . len(l:labels) . ')', l:hint]
                 \ + (empty(l:labels) ? ['No matches. Press r to reset.'] : l:labels))
@@ -92,6 +93,12 @@ function! s:Palette(dashboard) abort
                 \ ['Refresh file list', 'CorporateSafeRefresh']]
     if !a:dashboard
         call extend(l:items, [
+                    \ ['Review change impact', 'CorporateSafeImpact'],
+                    \ ['Explore call hierarchy', 'CorporateSafeHierarchy'],
+                    \ ['Find incoming calls', 'CorporateSafeIncoming'],
+                    \ ['Find outgoing calls', 'CorporateSafeOutgoingPicker'],
+                    \ ['Inspect file dependencies', 'CorporateSafeDependencies'],
+                    \ ['Find related tests', 'CorporateSafeTests'],
                     \ ['Explore project symbols', 'CorporateSafeSymbols'],
                     \ ['Browse current outline', 'CorporateSafeOutlinePicker'],
                     \ ['Refresh symbol index', 'CorporateSafeRefreshSymbols'],

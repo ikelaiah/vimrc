@@ -1583,6 +1583,7 @@ function! s:FilterRows(query) abort
     if get(b:, 'file_list', 0)
         let l:hint = 'f filter  r reset  p preview  v/s split  t tab  Enter open  q close'
     endif
+    let l:hint = get(b:, "analysis_hint", l:hint)
     let l:labels = map(copy(b:project_rows), 'v:val.label')
     call setline(1, [b:list_title . ' (' . len(l:labels) . ')', l:hint]
                 \ + (empty(l:labels) ? ['No matches. Press r to reset.'] : l:labels))
@@ -1628,6 +1629,12 @@ function! s:Palette(dashboard) abort
                 \ ['Refresh file list', 'CorporateSafeRefresh']]
     if !a:dashboard
         call extend(l:items, [
+                    \ ['Review change impact', 'CorporateSafeImpact'],
+                    \ ['Explore call hierarchy', 'CorporateSafeHierarchy'],
+                    \ ['Find incoming calls', 'CorporateSafeIncoming'],
+                    \ ['Find outgoing calls', 'CorporateSafeOutgoingPicker'],
+                    \ ['Inspect file dependencies', 'CorporateSafeDependencies'],
+                    \ ['Find related tests', 'CorporateSafeTests'],
                     \ ['Explore project symbols', 'CorporateSafeSymbols'],
                     \ ['Browse current outline', 'CorporateSafeOutlinePicker'],
                     \ ['Refresh symbol index', 'CorporateSafeRefreshSymbols'],
@@ -2722,6 +2729,295 @@ command! CorporateSafeSymbols call <SID>Symbols(0)
 command! CorporateSafeRefreshSymbols call <SID>Symbols(1)
 command! CorporateSafeOutlinePicker call <SID>OutlinePicker()
 
+" Source: src/hierarchy.vim
+" A single evidence scan supplies the hierarchy and impact views.
+function! s:Evidence(data, symbol) abort
+    let l:out = {'definitions': [], 'references': [], 'incoming': [], 'outgoing': [], 'tests': [], 'limited': a:data.limited}
+    let l:defs = {}
+    for l:row in a:data.rows
+        let l:defs[l:row.path . ':' . l:row.lnum] = l:row.symbol
+        if l:row.symbol ==# a:symbol
+            call add(l:out.definitions, l:row)
+        endif
+    endfor
+    let l:pattern = '\C\V\<' . escape(a:symbol, '\') . '\>'
+    let l:remaining = max([1, get(g:, 'corporate_safe_symbol_limit', 5000)])
+    for l:path in a:data.files
+        let l:owner = ''
+        let l:n = 0
+        let l:tested = 0
+        let l:python = l:path =~? '\.py$'
+        let l:indent = 0
+        for l:text in s:AnalysisLines(l:path)
+            let l:n += 1
+            if strlen(l:text) > 4096 || l:text =~# '^\s*$' || s:LegacyIsCommentLine(l:text)
+                continue
+            endif
+            let l:decl = get(l:defs, l:path . ':' . l:n, '')
+            if !empty(l:decl)
+                let l:owner = l:decl
+                let l:indent = match(l:text, '\S')
+            elseif l:python && match(l:text, '\S') <= l:indent
+                let l:owner = ''
+            endif
+            if l:decl !=# a:symbol && l:text =~# l:pattern
+                let l:row = s:SourceRow(l:path, l:text, l:n, a:symbol, 'reference')
+                let l:row.col = match(l:text, l:pattern) + 1
+                let l:row.label .= '  ' . trim(l:text)
+                call add(l:out.references, l:row)
+                if !l:tested && s:IsTestFile(l:path)
+                    let l:test = copy(l:row)
+                    let l:test.label = '[test reference] ' . fnamemodify(l:path, ':.')
+                    call add(l:out.tests, l:test)
+                    let l:tested = 1
+                endif
+                let l:remaining -= 1
+            endif
+            if l:owner ==# a:symbol || l:text =~# l:pattern
+                for l:call in s:LegacyCallCandidatesFromLine(l:text, l:n)
+                    let l:name = substitute(l:call.name, '^.*\.', '', '')
+                    if !empty(l:decl) && l:name ==# l:decl && l:call.col == match(l:text, '\V' . escape(l:name, '\')) + 1
+                        continue
+                    endif
+                    if l:name !=# a:symbol && l:owner !=# a:symbol
+                        continue
+                    endif
+                    let l:row = s:SourceRow(l:path, l:text, l:n, l:name, 'call')
+                    let l:row.col = l:call.col + strlen(l:call.name) - strlen(l:name)
+                    let l:location = fnamemodify(l:path, ':.') . ':' . l:n
+                    let l:suffix = l:owner ==# l:name ? ' (recursive)' : ''
+                    if l:name ==# a:symbol
+                        let l:in = copy(l:row)
+                        let l:in.next = l:owner
+                        let l:in.label = '[incoming] ' . (empty(l:owner) ? '(file)' : l:owner) . l:suffix . '  ' . l:location
+                        call add(l:out.incoming, l:in)
+                    endif
+                    if l:owner ==# a:symbol
+                        let l:row.next = l:name
+                        let l:row.label = '[outgoing] ' . l:name . l:suffix . '  ' . l:location
+                        call add(l:out.outgoing, l:row)
+                    endif
+                    let l:remaining -= 1
+                    if l:remaining <= 0
+                        break
+                    endif
+                endfor
+            endif
+            if l:remaining <= 0
+                let l:out.limited = 1
+                return l:out
+            endif
+        endfor
+    endfor
+    return l:out
+endfunction
+
+function! s:DrillCall(back) abort
+    let l:trail = copy(b:call_trail)
+    if a:back
+        if len(l:trail) < 2
+            echo 'At the first symbol'
+            return
+        endif
+        call remove(l:trail, -1)
+    else
+        let l:next = line('.') < 3 ? '' : get(get(b:project_rows, line('.') - 3, {}), 'next', '')
+        if empty(l:next)
+            echo 'Select an incoming or outgoing call'
+            return
+        endif
+        if index(l:trail, l:next) >= 0 || len(l:trail) > get(g:, 'corporate_safe_call_depth', 2)
+            echo 'Cycle or depth limit reached'
+            return
+        endif
+        call add(l:trail, l:next)
+    endif
+    let l:path = b:analysis_path
+    call s:HidePreview()
+    close
+    call s:Investigate('calls', l:trail[-1], l:path, l:trail)
+endfunction
+
+" Source: src/impact.vim
+function! s:IsTestFile(path) abort
+    return fnamemodify(a:path, ':t') =~? '^\%(test_\|spec_\)\|\%(_test\|\.test\|\.spec\|Test\)\.[^.]\+$'
+endfunction
+
+function! s:RelatedTests(files, path, hits) abort
+    let l:base = tolower(fnamemodify(a:path, ':t:r'))
+    let l:names = ['test_' . l:base, l:base . '_test', l:base . 'test', l:base . '.test', l:base . '.spec']
+    let l:rows = copy(a:hits)
+    for l:file in a:files
+        if index(l:names, tolower(fnamemodify(l:file, ':t:r'))) >= 0
+            call add(l:rows, {'path': l:file, 'label': '[test filename] ' . fnamemodify(l:file, ':.')})
+        endif
+    endfor
+    return l:rows
+endfunction
+
+function! s:ImpactTitle(name, evidence) abort
+    let l:files = {}
+    for l:row in a:evidence.references
+        let l:files[l:row.path] = get(l:files, l:row.path, 0) + 1
+    endfor
+    let l:top = sort(keys(l:files), {a,b -> l:files[b] - l:files[a]})[:2]
+    let l:leaders = map(l:top, 'fnamemodify(v:val, ":t") . " (" . l:files[v:val] . ")"')
+    let l:defs = len(a:evidence.definitions)
+    let l:tests = len(uniq(sort(map(copy(a:evidence.tests), 'v:val.path'))))
+    return printf('%s: %d defs%s  %d refs in %d files  %d calls  %d tests  %s',
+                \ a:name, l:defs, l:defs > 1 ? ' (ambiguous)' : '', len(a:evidence.references),
+                \ len(l:files), len(a:evidence.incoming), l:tests, join(l:leaders, ', '))
+endfunction
+
+function! s:ImpactSection(section) abort
+    let b:all_rows = a:section ==# 'all' ? b:impact_all : b:evidence[a:section]
+    call s:FilterRows('')
+endfunction
+
+function! s:Investigate(mode, symbol, path, trail) abort
+    if empty(a:symbol) && a:mode !=# 'tests'
+        echo 'Place the cursor on a symbol'
+        return
+    endif
+    let l:data = s:SymbolIndex(0)
+    let l:e = empty(a:symbol) ? {'tests': [], 'limited': l:data.limited} : s:Evidence(l:data, a:symbol)
+    let l:e.tests = s:RelatedTests(l:data.files, a:path, l:e.tests)
+    let l:title = a:mode . '   ' . a:symbol
+    if a:mode ==# 'impact'
+        let l:title = s:ImpactTitle(a:symbol, l:e)
+        let l:rows = l:e.definitions + l:e.incoming + l:e.references + l:e.tests
+    elseif a:mode ==# 'calls'
+        let l:rows = l:e.definitions + l:e.incoming + l:e.outgoing
+    else
+        let l:rows = l:e[a:mode]
+    endif
+    call s:ProjectList(s:IndexTitle(l:title, l:e), l:rows)
+    if empty(l:rows)
+        return
+    endif
+    let b:analysis_path = a:path
+    let b:call_trail = empty(a:trail) ? [a:symbol] : a:trail
+    if a:mode ==# 'impact'
+        let b:impact_all = l:rows
+        let b:evidence = l:e
+        for [l:key, l:name] in items({'d':'definitions','c':'incoming','R':'references','t':'tests','a':'all'})
+            execute 'nnoremap <silent> <buffer> ' . l:key . ' :call <SID>ImpactSection("' . l:name . '")<CR>'
+        endfor
+        let b:analysis_hint = 'd defs  c callers  R refs  t tests  a all  p preview  Enter open  q close'
+    elseif a:mode !=# 'tests'
+        nnoremap <silent> <buffer> l :call <SID>DrillCall(0)<CR>
+        nnoremap <silent> <buffer> b :call <SID>DrillCall(1)<CR>
+        let b:analysis_hint = 'l follow call  b back  f filter  p preview  Enter open  q close'
+    endif
+    call s:FilterRows('')
+endfunction
+
+command! CorporateSafeImpact call <SID>Investigate('impact', <SID>CursorWord(), expand('%:p'), [])
+command! CorporateSafeHierarchy call <SID>Investigate('calls', <SID>CursorWord(), expand('%:p'), [])
+command! CorporateSafeIncoming call <SID>Investigate('incoming', <SID>CursorWord(), expand('%:p'), [])
+command! CorporateSafeOutgoingPicker call <SID>Investigate('outgoing', <SID>CursorWord(), expand('%:p'), [])
+command! CorporateSafeTests call <SID>Investigate('tests', <SID>CursorWord(), expand('%:p'), [])
+
+" Source: src/dependencies.vim
+" No import is evaluated. Only paths already in the local index can resolve.
+function! s:ImportName(text, ext) abort
+    if a:ext ==# 'py'
+        return matchstr(a:text, '^\s*\%(from\|import\)\s\+\zs[[:alnum:]_.]\+')
+    elseif a:ext =~# '^[jt]sx\?$'
+        return matchstr(a:text, '\%(\<from\s*\|\<import\s*\|\<require\s*(\s*\)[''"]\zs[^''"]\+')
+    elseif a:ext ==# 'php'
+        return matchstr(a:text, '^\s*\%(use\|include_once\|require_once\|include\|require\)\s*[( ]*[''"]\=\zs[[:alnum:]_./\\-]\+')
+    elseif a:ext ==# 'java'
+        return matchstr(a:text, '^\s*import\s\+\zs[[:alnum:]_.]\+')
+    elseif a:ext ==# 'sql'
+        return matchstr(a:text, '\c\<\%(from\|join\|update\|into\)\s\+\zs[[:alnum:]_.]\+')
+    endif
+    return ''
+endfunction
+
+function! s:ModuleMap(index) abort
+    let l:map = {}
+    for l:file in a:index.files
+        let l:base = s:SlashPath(fnamemodify(l:file, ':r'))
+        let l:keys = [l:base, fnamemodify(l:base, ':t')]
+        if l:base =~# '/\%(index\|__init__\)$'
+            call add(l:keys, s:SlashPath(fnamemodify(l:base, ':h')))
+        endif
+        for l:key in l:keys
+            if !has_key(l:map, l:key)
+                let l:map[l:key] = []
+            endif
+            call add(l:map[l:key], l:file)
+        endfor
+    endfor
+    for l:row in a:index.rows
+        if l:row.path =~? '\.sql$'
+            let l:key = 'sql:' . tolower(l:row.symbol)
+            let l:map[l:key] = get(l:map, l:key, []) + [l:row.path]
+        endif
+    endfor
+    return l:map
+endfunction
+
+function! s:ResolveModule(map, file, ext, name) abort
+    if a:ext ==# 'sql'
+        return get(a:map, 'sql:' . tolower(substitute(a:name, '^.*\.', '', '')), [])
+    endif
+    let l:dir = s:SlashPath(fnamemodify(a:file, ':h'))
+    let l:key = substitute(a:name, '\\', '/', 'g')
+    if a:ext =~# '^\%(py\|java\)$'
+        let l:key = substitute(l:key, '^\.', './', '')
+        let l:key = substitute(l:key, '\k\zs\.', '/', 'g')
+    else
+        let l:key = substitute(l:key, '\.\%(php\|[jt]sx\?\)$', '', '')
+    endif
+    if l:key =~# '^\.\.\=/'
+        return get(a:map, s:SlashPath(simplify(l:dir . '/' . l:key)), [])
+    endif
+    return get(a:map, s:ProjectRoot() . '/' . l:key, get(a:map, fnamemodify(l:key, ':t'), []))
+endfunction
+
+function! s:Dependencies(path) abort
+    let l:index = s:SymbolIndex(0)
+    let l:map = s:ModuleMap(l:index)
+    let l:rows = []
+    let l:target = s:NormalizePath(a:path)
+    let l:partial = l:index.limited
+    for l:file in l:index.files
+        let l:ext = tolower(fnamemodify(l:file, ':e'))
+        let l:self = s:NormalizePath(l:file) ==# l:target
+        let l:n = 0
+        for l:text in s:AnalysisLines(l:file)
+            let l:n += 1
+            if strlen(l:text) > 4096 || s:LegacyIsCommentLine(l:text)
+                continue
+            endif
+            let l:name = s:ImportName(l:text, l:ext)
+            if empty(l:name)
+                continue
+            endif
+            let l:paths = s:ResolveModule(l:map, l:file, l:ext, l:name)
+            if l:self && len(l:paths) == 1
+                call add(l:rows, {'path': l:paths[0], 'label': '[local] ' . l:name . '  ' . fnamemodify(l:paths[0], ':.')})
+            elseif l:self
+                call add(l:rows, s:SourceRow(l:file, l:text, l:n, l:name, empty(l:paths) ? 'unresolved' : 'ambiguous'))
+            elseif len(l:paths) == 1 && s:NormalizePath(l:paths[0]) ==# l:target
+                call add(l:rows, s:SourceRow(l:file, l:text, l:n, l:name, 'referenced by'))
+            endif
+            if len(l:rows) >= get(g:, 'corporate_safe_symbol_limit', 5000)
+                let l:partial = 1
+                break
+            endif
+        endfor
+        if len(l:rows) >= get(g:, 'corporate_safe_symbol_limit', 5000)
+            break
+        endif
+    endfor
+    call s:ProjectList(s:IndexTitle('Dependencies  ' . fnamemodify(a:path, ':t'), {'limited':l:partial}), l:rows)
+endfunction
+
+command! CorporateSafeDependencies call <SID>Dependencies(expand('%:p'))
+
 " Source: src/git.vim
 " ----------------------------------------------------------
 " Git workflow (optional, stock Vim wrapper around git)
@@ -3635,6 +3931,12 @@ nnoremap <leader>t? :call <SID>ShowHelp('t')<CR>
 nnoremap <leader>s? :call <SID>ShowHelp('s')<CR>
 nnoremap <leader>r? :call <SID>ShowHelp('r')<CR>
 nnoremap <leader>I? :call <SID>ShowHelp('I')<CR>
+nnoremap <leader>Ia :CorporateSafeImpact<CR>
+nnoremap <leader>Ic :CorporateSafeHierarchy<CR>
+nnoremap <leader>Ii :CorporateSafeIncoming<CR>
+nnoremap <leader>IO :CorporateSafeOutgoingPicker<CR>
+nnoremap <leader>Id :CorporateSafeDependencies<CR>
+nnoremap <leader>It :CorporateSafeTests<CR>
 nnoremap <leader>Is :CorporateSafeSymbols<CR>
 nnoremap <leader>Io :CorporateSafeOutlinePicker<CR>
 nnoremap <leader>Iu :CorporateSafeRefreshSymbols<CR>
@@ -3768,6 +4070,12 @@ let s:help_pages['?'] = [
         \ ]
 let s:help_pages['I'] = [
         \ 'Code investigation',
+        \ '  <Space>Ia        Review change impact',
+        \ '  <Space>Ic        Explore call hierarchy',
+        \ '  <Space>Ii        Find incoming calls',
+        \ '  <Space>IO        Find outgoing calls',
+        \ '  <Space>Id        Inspect file dependencies',
+        \ '  <Space>It        Find related tests',
         \ '  <Space>Is        Explore project symbols',
         \ '  <Space>Io        Browse current outline',
         \ '  <Space>Iu        Refresh symbol index',
