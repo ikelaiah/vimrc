@@ -217,3 +217,12 @@ Opening a new line with `o` does not automatically continue comment leaders.
 Project-controlled modelines and local `.vimrc` / `.exrc` loading are disabled by default.
 
 [Back to the overview](../README.md)
+
+## Configuration and editing
+
+- `Space ev` opens your active vimrc and `Space sv` sources it again.
+  Restart Vim for startup-only changes.
+- `Y` copies through the end of the line. Visual `<` and `>` retain the selection.
+- Press Space followed by an arrow to resize a split.
+- [Git shortcuts](git-workflow.md) and [code navigation](legacy-navigation.md)
+  have separate guides.

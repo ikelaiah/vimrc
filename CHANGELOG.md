@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-28
+
+- Preserve the last completed session during saves and report unwritable storage. Manual restore leaves active terminals alone.
+- Restore the selected working file from HEAD after confirmation and refuse unsaved buffers. File operations treat Git pathspecs literally.
+- Handle empty cursor lines, unmatched globs and cancelled searches.
+- Exercise 10,001 files, Unicode paths, interruptions, Git safeguards and documented mappings in CI.
+
 ## [1.7.0] - 2026-12-27
 
 - Use `Space fC` to find likely call sites while keeping `Space fc` for all references.

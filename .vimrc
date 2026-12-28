@@ -12,7 +12,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '1.7.0'
+let g:corporate_safe_vim_version = '1.7.1'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -40,25 +40,18 @@ set modelines=0
 " ==========================================================
 
 function! s:EnsureDir(path) abort
-    let l:path = expand(a:path)
-    if isdirectory(l:path)
-        return l:path
+    if !isdirectory(a:path)
+        try
+            call mkdir(a:path, 'p')
+        catch
+            " Check again in case another Vim created the directory.
+        endtry
     endif
-    try
-        call mkdir(l:path, 'p')
-    catch
-        echohl WarningMsg
-        echom 'Could not create Vim directory: ' . l:path
-        echom 'Using Vim defaults for the affected feature.'
-        echohl None
-        return ''
-    endtry
-    if isdirectory(l:path)
-        return l:path
+    if filewritable(a:path) == 2
+        return a:path
     endif
     echohl WarningMsg
-    echom 'Could not create Vim directory: ' . l:path
-    echom 'Using Vim defaults for the affected feature.'
+    echom 'Vim directory unavailable or read-only: ' . a:path
     echohl None
     return ''
 endfunction
@@ -600,7 +593,7 @@ function! s:ShowHealth() abort
         \ '',
         \ 'Project and Sessions',
         \ '  Auto sessions requested: ' . s:YesNo(get(g:, 'corporate_safe_auto_sessions', 1)),
-        \ '  Auto sessions effective: ' . s:YesNo(get(g:, 'corporate_safe_auto_sessions', 1) && !get(g:, 'corporate_safe_no_local_state', 0)),
+        \ '  Auto sessions effective: ' . s:YesNo(get(g:, 'corporate_safe_auto_sessions', 1) && !empty(s:session_dir)),
         \ '  Auto session for current launch: ' . s:YesNo(s:ShouldAutoSession()),
         \ '  Project root: ' . fnamemodify(s:ProjectRoot(), ':~'),
         \ '  Startup root: ' . (empty(s:startup_root) ? 'not set yet' : fnamemodify(s:startup_root, ':~')),
@@ -736,11 +729,11 @@ endfunction
 function! s:ProjectGrep(pattern, glob) abort
     let l:pattern = a:pattern
     if empty(l:pattern)
-        echo 'Project search cancelled'
+        echom 'Project search cancelled. Previous results are unchanged.'
         return
     endif
     if empty(a:glob)
-        echo 'Project search cancelled'
+        echom 'Project search cancelled. Previous results are unchanged.'
         return
     endif
     let l:glob = a:glob
@@ -753,6 +746,10 @@ function! s:ProjectGrep(pattern, glob) abort
         let l:limit = max([0, get(g:, 'corporate_safe_search_limit', 0)])
         let l:count = l:limit ? string(l:limit + 1) : ''
         execute 'silent ' . l:count . 'vimgrep /' . escape(l:pattern, '/') . '/gj ' . l:glob
+    catch /^Vim\%((\a\+)\)\=:E\%(77\|479\)\>/
+        cclose
+        echom 'No files matched ' . l:glob . '. Check the project directory and glob.'
+        return
     catch /^Vim\%((\a\+)\)\=:E480/
         cclose
         echom 'No project matches: ' . l:pattern . ' in ' . l:glob
@@ -778,8 +775,14 @@ function! s:ProjectGrep(pattern, glob) abort
     echom l:truncated ? 'Showing first ' . l:limit . ' matches. Narrow the glob for more detail.' : 'Project search matches: ' . l:size . ' in ' . l:glob
 endfunction
 
+function! s:CursorWord() abort
+    let l:word = ''
+    silent! let l:word = expand('<cword>')
+    return l:word
+endfunction
+
 function! s:PromptProjectGrep() abort
-    let l:pattern = input('Vim pattern (empty cancels): ', expand('<cword>'))
+    let l:pattern = input('Vim pattern (empty cancels): ', s:CursorWord())
     if empty(l:pattern)
         call s:ProjectGrep('', '')
         return
@@ -789,7 +792,7 @@ function! s:PromptProjectGrep() abort
 endfunction
 
 function! s:ProjectGrepWord() abort
-    let l:word = expand('<cword>')
+    let l:word = s:CursorWord()
     if empty(l:word)
         echo 'No word under cursor'
         return
@@ -924,7 +927,7 @@ function! s:LegacyResolveGlob(prompt) abort
 endfunction
 
 function! s:LegacyResolveSymbol(arg, prompt) abort
-    let l:default = empty(a:arg) ? expand('<cword>') : a:arg
+    let l:default = empty(a:arg) ? s:CursorWord() : a:arg
     let l:symbol = empty(a:arg) ? input(a:prompt . ': ', l:default) : a:arg
     let l:symbol = substitute(l:symbol, '^\s*\|\s*$', '', 'g')
     if empty(l:symbol)
@@ -1827,6 +1830,10 @@ function! s:GitPathWithSlashes(path) abort
 endfunction
 
 function! s:GitRelativeFile() abort
+    if !empty(&buftype) || getftype(expand('%:p')) ==# 'link'
+        echom 'Select a regular file before running a file-specific Git command.'
+        return ''
+    endif
     let l:file = expand('%:p')
     if empty(l:file)
         echo 'No file path for current buffer'
@@ -1900,7 +1907,7 @@ function! s:GitDiffFile() abort
     if empty(l:file)
         return
     endif
-    call s:GitOutput('diff -- ' . shellescape(l:file), 'Diff')
+    call s:GitOutput('--literal-pathspecs diff -- ' . shellescape(l:file), 'Diff')
 endfunction
 
 function! s:GitDiffStagedFile() abort
@@ -1908,7 +1915,7 @@ function! s:GitDiffStagedFile() abort
     if empty(l:file)
         return
     endif
-    call s:GitOutput('diff --staged -- ' . shellescape(l:file), 'Staged-Diff')
+    call s:GitOutput('--literal-pathspecs diff --staged -- ' . shellescape(l:file), 'Staged-Diff')
 endfunction
 
 function! s:GitLog() abort
@@ -1920,7 +1927,7 @@ function! s:GitBlameFile() abort
     if empty(l:file)
         return
     endif
-    call s:GitOutput('blame --date=short -- ' . shellescape(l:file), 'Blame')
+    call s:GitOutput('--literal-pathspecs blame --date=short -- ' . shellescape(l:file), 'Blame')
 endfunction
 
 function! s:GitStageFile() abort
@@ -1928,7 +1935,7 @@ function! s:GitStageFile() abort
     if empty(l:file)
         return
     endif
-    call s:GitOutput('add -- ' . shellescape(l:file), 'Stage-File')
+    call s:GitOutput('--literal-pathspecs add -- ' . shellescape(l:file), 'Stage-File')
 endfunction
 
 function! s:GitStageAll() abort
@@ -1944,7 +1951,7 @@ function! s:GitUnstageFile() abort
     if empty(l:file)
         return
     endif
-    call s:GitOutput('restore --staged -- ' . shellescape(l:file), 'Unstage-File')
+    call s:GitOutput('--literal-pathspecs restore --staged -- ' . shellescape(l:file), 'Unstage-File')
 endfunction
 
 function! s:GitUnstageAll() abort
@@ -1969,11 +1976,15 @@ function! s:GitRestoreFile() abort
     if empty(l:file)
         return
     endif
-    if confirm('Restore current file from HEAD?', "&Restore\n&Cancel", 2) != 1
+    if &modified
+        echom 'Restore cancelled. Save or discard unsaved buffer changes first.'
+        return
+    endif
+    if confirm('Discard working-tree changes to ' . l:file . ' and restore from HEAD? Staging stays unchanged.', "&Restore\n&Cancel", 2) != 1
         echo 'Restore cancelled'
         return
     endif
-    call s:GitOutput('restore -- ' . shellescape(l:file), 'Restore-File')
+    call s:GitOutput('--literal-pathspecs restore --source=HEAD --worktree -- ' . shellescape(l:file), 'Restore-File')
     checktime
 endfunction
 
@@ -2153,7 +2164,7 @@ let s:last_session_restore_status = 'not restored yet'
 " Auto-restore session when Vim starts with no file args, or with only a directory arg.
 " Auto-save session on exit in those same cases.
 function! s:ShouldAutoSession() abort
-    if get(g:, 'corporate_safe_no_local_state', 0)
+    if empty(s:session_dir) || get(g:, 'corporate_safe_no_local_state', 0)
         return 0
     endif
     if !get(g:, 'corporate_safe_auto_sessions', 1)
@@ -2390,9 +2401,17 @@ function! s:SaveCurrentSession(force_for_exit) abort
         let s:last_session_save_status = 'skipped: terminal buffers open'
         return
     endif
+    " Keep the last complete layout until its replacement is ready.
+    let l:previous = v:this_session
+    let l:pending = l:session_file . '.' . getpid() . '.pending'
     try
-        execute 'mksession! ' . fnameescape(l:session_file)
+        execute 'mksession! ' . fnameescape(l:pending)
+        if rename(l:pending, l:session_file) != 0
+            throw 'Cannot replace ' . l:session_file
+        endif
     catch
+        let v:this_session = l:previous
+        call delete(l:pending)
         echohl ErrorMsg
         echom 'Session save failed: ' . v:exception
         echohl None
@@ -2413,12 +2432,16 @@ function! s:RestoreCurrentSession(show_messages) abort
         return
     endif
     let l:session_file = s:CurrentSessionFile()
-    call s:DropTerminalBuffers()
     if !filereadable(l:session_file)
         if a:show_messages
             echom 'No session saved for: ' . fnamemodify(s:CurrentSessionRoot(), ':~')
         endif
         let s:last_session_restore_status = 'not found: ' . fnamemodify(l:session_file, ':~')
+        return
+    endif
+    if s:HasTerminalBuffers()
+        echom 'Close terminal buffers before restoring the session.'
+        let s:last_session_restore_status = 'skipped: terminal buffers open'
         return
     endif
     try
@@ -2443,13 +2466,17 @@ function! s:DeleteCurrentSession() abort
         return
     endif
     let l:session_file = s:CurrentSessionFile()
+    if !filereadable(l:session_file)
+        echom 'No session file to delete for: ' . s:CurrentSessionRoot()
+        return
+    endif
     if delete(l:session_file) == 0
         let s:deleted_session = l:session_file
         let s:last_session_save_status = 'deleted, auto-save paused until manual save'
         echom 'Session deleted (Space ss resumes saving): ' . fnamemodify(s:CurrentSessionRoot(), ':~')
         return
     endif
-    echom 'No session file to delete for: ' . fnamemodify(s:CurrentSessionRoot(), ':~')
+    echom 'Session deletion failed. Check permissions on ' . l:session_file
 endfunction
 
 function! s:MaybeRestoreAutoSession() abort

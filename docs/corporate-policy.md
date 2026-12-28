@@ -26,7 +26,7 @@ This configuration does not require plugins or external tools, but Vim still cre
 
 These files can contain source text. Treat those directories as part of your normal development footprint and clear them according to your company's retention rules.
 
-If Vim cannot create one of these directories, startup continues and Vim falls back to its default behavior for the affected feature. Sessions are disabled until the session directory is available.
+If Vim cannot create or write to one of these directories, startup continues and Vim falls back to its default behavior for the affected feature. Sessions are disabled until the session directory is available.
 
 ### Minimal Local-State Mode
 
