@@ -55,7 +55,7 @@ jobs:
           dir "V:\Work Space"
       - name: Check native Windows Vim
         timeout-minutes: 2
-        run: python tests/windows.py
+        run: python -X utf8 tests/windows.py
       - name: Unmap the temporary drive
         if: always()
         shell: cmd
