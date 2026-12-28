@@ -14,6 +14,10 @@ function! s:ReplaceSnapshot(path) abort
     if match(l:raw, '[\x00-\x08\x0a-\x0c\x0e-\x1f]') >= 0
         throw 'binary data'
     endif
+    " Avoid normalizing mixed line endings on a later explicit :write.
+    if match(l:raw, "\r$") >= 0 && match(l:raw, '[^\r]$') >= 0
+        throw 'mixed line endings'
+    endif
     return l:raw
 endfunction
 
@@ -22,12 +26,18 @@ function! s:BufferText(raw) abort
     if len(l:lines) > 1 && empty(l:lines[-1])
         call remove(l:lines, -1)
     endif
+    if !empty(l:lines)
+        let l:lines[0] = substitute(l:lines[0], '^\%uFEFF', '', '')
+    endif
     return map(l:lines, 'substitute(v:val, "\r$", "", "")')
 endfunction
 
 function! s:CheckReplaceBuffer(buf, before) abort
-    if !bufloaded(a:buf)
+    if a:buf < 1 || !bufloaded(a:buf)
         return
+    endif
+    if index(['', 'utf-8'], getbufvar(a:buf, '&fileencoding')) < 0
+        throw 'unsupported encoding'
     endif
     if getbufvar(a:buf, '&modified')
         throw 'unsaved edits'
@@ -44,17 +54,15 @@ function! s:CheckReplaceBuffer(buf, before) abort
     endif
 endfunction
 
-function! s:PlanFile(path, pattern, replacement, remaining) abort
+function! s:PlanFile(path, pattern, replacement, remaining, buffers) abort
     let l:raw = s:ReplaceSnapshot(a:path)
     let l:before = s:BufferText(l:raw)
     let l:i = match(l:before, a:pattern)
     if l:i < 0
         return {}
     endif
-    let l:buf = bufadd(a:path)
-    if l:buf < 1
-        throw 'cannot identify buffer'
-    endif
+    let l:key = s:NormalizePath(a:path)
+    let l:buf = get(a:buffers, l:key, -1)
     call s:CheckReplaceBuffer(l:buf, l:before)
     let l:changes = {}
     let l:count = 0
@@ -84,7 +92,7 @@ function! s:PlanFile(path, pattern, replacement, remaining) abort
         let l:changes[l:i] = join(l:pieces, a:replacement)
         let l:i = match(l:before, a:pattern, l:i + 1)
     endwhile
-    return {'path': a:path, 'buf': l:buf, 'raw': l:raw, 'changes': l:changes,
+    return {'path': a:path, 'key': l:key, 'buf': l:buf, 'raw': l:raw, 'changes': l:changes,
                 \ 'count': l:count, 'selected': 1}
 endfunction
 
@@ -101,6 +109,13 @@ function! s:ReplacePlan(text, replacement, glob, word) abort
     let l:files = []
     let l:skips = []
     let l:seen = {}
+    let l:budget = get(g:, 'corporate_safe_replace_max_total_bytes', 16777216)
+    let l:buffers = {}
+    for l:info in getbufinfo()
+        if !empty(l:info.name) && empty(getbufvar(l:info.bufnr, '&buftype'))
+            let l:buffers[s:NormalizePath(l:info.name)] = l:info.bufnr
+        endif
+    endfor
     let l:remaining = get(g:, 'corporate_safe_replace_max_matches', 1000)
     let l:root = s:ProjectRoot()
     for l:path in globpath(escape(l:root, ','), a:glob, 0, 1)
@@ -108,14 +123,18 @@ function! s:ReplacePlan(text, replacement, glob, word) abort
             continue
         endif
         try
-            let l:file = s:PlanFile(l:path, l:pattern, a:replacement, l:remaining)
-            if empty(l:file) || has_key(l:seen, l:file.buf)
+            let l:file = s:PlanFile(l:path, l:pattern, a:replacement, l:remaining, l:buffers)
+            if empty(l:file) || has_key(l:seen, l:file.key)
                 continue
             endif
             if len(l:files) >= get(g:, 'corporate_safe_replace_max_files', 100)
                 throw 'Replacement limit reached. Narrow the glob.'
             endif
-            let l:seen[l:file.buf] = 1
+            let l:budget -= strlen(join(l:file.raw, "\n"))
+            if l:budget < 0
+                throw 'Replacement limit: total input bytes exceeded. Narrow the glob.'
+            endif
+            let l:seen[l:file.key] = 1
             let l:remaining -= l:file.count
             call add(l:files, l:file)
         catch /^Replacement limit/
@@ -194,11 +213,20 @@ endfunction
 
 function! s:ApplyFile(file) abort
     let l:b = a:file.buf
-    if !bufexists(l:b) || s:NormalizePath(bufname(l:b)) !=# s:NormalizePath(a:file.path)
+    if s:NormalizePath(a:file.path) !=# a:file.key
+        throw 'target moved since preview'
+    endif
+    if l:b > 0 && (!bufexists(l:b) || s:NormalizePath(bufname(l:b)) !=# a:file.key)
         throw 'buffer moved or closed'
     endif
     if s:ReplaceSnapshot(a:file.path) !=# a:file.raw
         throw 'file changed since preview'
+    endif
+    if l:b < 1
+        let l:b = bufadd(a:file.path)
+        if l:b < 1
+            throw 'cannot identify buffer'
+        endif
     endif
     if !bufloaded(l:b)
         call bufload(l:b)
@@ -217,6 +245,9 @@ function! s:ApplyFile(file) abort
     for [l:i, l:text] in items(a:file.changes)
         let l:lines[l:i] = l:text
     endfor
+    if !getbufvar(l:b, '&endofline') && !empty(a:file.raw[-1])
+        call setbufvar(l:b, '&fixendofline', 0)
+    endif
     call setbufvar(l:b, '&buflisted', 1)
     " One call creates one undo block per file. No :write or :substitute.
     if setbufline(l:b, 1, l:lines)
@@ -238,6 +269,7 @@ function! s:ApplyChanges() abort
     let l:report = map(copy(l:plan.skips), '"Skipped: " . v:val')
     let l:changed = 0
     let l:stopped = 0
+    let l:completed = 0
     for l:file in l:selected
         if l:stopped
             call add(l:report, 'Not attempted: ' . l:file.path)
@@ -245,6 +277,7 @@ function! s:ApplyChanges() abort
         endif
         try
             call s:ApplyFile(l:file)
+            let l:completed += 1
             let l:changed += l:file.count
             call add(l:report, printf('Changed: %s (%d)', l:file.path, l:file.count))
         catch /^Vim:Interrupt$/
@@ -261,6 +294,7 @@ function! s:ApplyChanges() abort
     setlocal modifiable
     silent %delete _
     call setline(1, [printf('%d replacements in buffers. No files written.', l:changed),
+                \ printf('%d of %d selected files completed%s', l:completed, len(l:selected), l:stopped ? ' (interrupted)' : ''),
                 \ 'q close   Space bb review buffers   u undo in each buffer', ''] + l:report)
     setlocal nomodifiable nomodified
     normal! gg

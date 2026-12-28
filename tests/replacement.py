@@ -158,3 +158,48 @@ call assert_match('Not attempted: .*c.txt', report)
 call assert_equal(['dog dog'], getbufline(original, 1))
 call assert_false(bufloaded('c.txt'))
 """, interrupt=True)
+    run(r"""
+let g:corporate_safe_replace_max_total_bytes = 10
+call call(sid . 'ReplacePlan', ['cat','dog','[bc].txt',0])
+call assert_match('total input bytes', execute('messages'))
+call assert_equal(1, winnr('$'))
+let g:corporate_safe_replace_max_total_bytes = 13
+call call(sid . 'ReplacePlan', ['cat','dog','[bc].txt',0])
+call assert_equal(2, len(b:plan.files))
+close
+call assert_false(bufexists('b.txt'))
+call assert_false(bufexists('c.txt'))
+call setline(1, 'cat older')
+write
+call feedkeys("ggA new\<Esc>", 'xt')
+write
+unlet g:corporate_safe_replace_max_total_bytes
+call call(sid . 'ReplacePlan', ['cat','dog','a*.txt',0])
+call feedkeys("AAPPLY\<CR>q", 'xt')
+call assert_equal('dog older new', getline(1))
+undo
+call assert_equal('cat older new', getline(1))
+undo
+call assert_equal('cat older', getline(1))
+""")
+    (project / 'bom [1] #.dat').write_bytes(b'\xef\xbb\xbfcat\n')
+    (project / 'mixed.dat').write_bytes(b'cat\r\ncat\n')
+    (project / 'latin.dat').write_bytes(b'cat \xe9\n')
+    run(r"""
+call call(sid . 'ReplacePlan', ['cat','dog','*.dat',0])
+call assert_match('mixed line endings', join(getline(1,'$')))
+call feedkeys("AAPPLY\<CR>", 'xt')
+call assert_match('1 replacements', getline(1))
+call assert_match('Skipped: .*latin.dat', join(getline(1,'$')))
+close
+call call(sid . 'ReplacePlan', ['cat','dog','[bc].txt',0])
+call feedkeys("AAPPLY\<CR>q", 'xt')
+for info in getbufinfo({'bufmodified': 1})
+    execute 'buffer ' . info.bufnr
+    write
+endfor
+""")
+    assert (project / 'bom [1] #.dat').read_bytes() == b'\xef\xbb\xbfdog\n'
+    assert (project / 'b.txt').read_bytes() == b'dog\r\ndog\r\n'
+    assert (project / 'c.txt').read_bytes() == b'dog'
+    assert (project / 'latin.dat').read_bytes() == b'cat \xe9\n'

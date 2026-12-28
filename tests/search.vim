@@ -32,6 +32,22 @@ close
 let g:corporate_safe_search_limit = 0
 call feedkeys("2G0 fw\<CR>", 'xt')
 call assert_equal(1, len(getqflist()))
+let id = getqflist({'id':1}).id
+call feedkeys(" rg\<CR>", 'xt')
+call assert_equal(id, getqflist({'id':1}).id)
+call mkdir('other', 'p')
+lcd other
+CorporateSafeRepeat
+call assert_equal(id, getqflist({'id':1}).id)
+lcd ..
+call writefile([repeat('é', 900) . 'marker'], 'special [x] #.txt')
+call feedkeys(" rgmarker\<CR>\<CR> rsp", 'xt')
+call assert_match('marker', getbufline(winbufnr(b:preview_id), 2)[0])
+call assert_equal(241, getmatches(b:preview_id)[0].pos1[1])
+call writefile(['changed'], 'special [x] #.txt')
+call feedkeys('pp', 'xt')
+call assert_match('Location changed', getbufline(winbufnr(b:preview_id), 2)[0])
+call feedkeys('q', 'xt')
 CorporateSafeClearSearchHistory
 let windows = winnr('$')
 CorporateSafeSearchHistory

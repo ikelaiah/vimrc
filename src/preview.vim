@@ -17,11 +17,26 @@ function! s:PreviewLines(path, row) abort
         return ['Binary file']
     endif
     if has_key(a:row, 'width')
+        let l:actual = substitute(get(l:lines, a:row.lnum - 1, ''), "\r$", '', '')
+        if a:row.lnum > len(l:lines) || (has_key(a:row, 'source_text') && a:row.source_text !=# l:actual)
+            return ['Location changed. Refresh the results.']
+        endif
         let l:n = get(g:, 'corporate_safe_search_context_lines', 3)
         let l:first = max([1, a:row.lnum - max([0, l:n])])
         let l:last = a:row.lnum + max([0, l:n])
         let a:row.highlight = [a:row.lnum - l:first + 2, a:row.col, a:row.width]
-        return map(l:lines[l:first - 1 : l:last - 1], 'substitute(v:val, "\r$", "", "")')
+        let l:context = l:lines[l:first - 1 : l:last - 1]
+        for l:i in range(len(l:context))
+            let l:col = l:first + l:i == a:row.lnum ? a:row.col : 1
+            if strlen(l:context[l:i]) > 600
+                let l:start = max([0, strchars(strpart(l:context[l:i], 0, l:col - 1)) - 120])
+                if l:col > 1
+                    let a:row.highlight[1] -= byteidxcomp(l:context[l:i], l:start)
+                endif
+                let l:context[l:i] = strcharpart(l:context[l:i], l:start, 500)
+            endif
+        endfor
+        return map(l:context, 'substitute(v:val, "\r$", "", "")')
     endif
     return empty(l:size) ? ['Empty file'] : map(l:lines[:7], 'strpart(substitute(v:val, "\r$", "", ""), 0, 500)')
 endfunction
@@ -56,7 +71,7 @@ function! s:UpdatePreview() abort
     call win_execute(b:preview_id, 'call clearmatches()')
     if has_key(l:row, 'highlight')
         call win_execute(b:preview_id, 'call matchaddpos("Search", [' . string(l:row.highlight) . '])')
-        call win_execute(b:preview_id, 'call cursor(' . l:row.highlight[0] . ',' . l:row.col . ') | normal! zz')
+        call win_execute(b:preview_id, 'call cursor(' . l:row.highlight[0] . ',' . l:row.highlight[1] . ') | normal! zz')
     endif
 endfunction
 
