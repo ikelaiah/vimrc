@@ -21,7 +21,7 @@ This configuration does not require plugins or external tools, but Vim still cre
 | Backups   | `~/.vim/backup/` | `~/vimfiles/backup/` | Last saved file copies |
 | Undo      | `~/.vim/undo/` | `~/vimfiles/undo/` | Persistent undo history |
 | Swap      | `~/.vim/swap/` | `~/vimfiles/swap/` | Crash recovery for unsaved edits |
-| Sessions  | `~/.vim/sessions/` | `~/vimfiles/sessions/` | Per-project window and buffer layout |
+| Sessions  | `~/.vim/sessions/` | `~/vimfiles/sessions/` | Per-project window and buffer layout, including the project root for recent projects |
 | Viminfo / oldfiles | Vim default under `$HOME` | Vim default under `%USERPROFILE%` | Command history, marks, registers, recent files |
 
 These files can contain source text. Treat those directories as part of your normal development footprint and clear them according to your company's retention rules.

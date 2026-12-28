@@ -12,7 +12,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '1.8.0'
+let g:corporate_safe_vim_version = '1.9.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -322,12 +322,24 @@ function! s:ShowHelp(topic) abort
         \ '  ]q / [q    next / previous result',
         \ '  Space qq   toggle results',
         \ '',
+        \ '  Space P?   projects and bookmarks',
         \ '  Space f?   files and code     Space G?   Git',
         \ '  Space b?   buffers and splits Space c?   quickfix',
         \ '  Space s?   sessions           Space t?   editing',
         \ '  :CorporateSafeHealth   diagnostics',
         \ ],
+        \ 'P': [
+        \ 'Projects',
+        \ '  <Space>Pf    browse files (use / to search)',
+        \ '  <Space>Pr    browse recently saved projects',
+        \ '  <Space>Ps    count files by extension',
+        \ '  <Space>fm    bookmarks (set with mA to mZ)',
+        \ '  <Space>fl    recent jumps in this project',
+        \ ],
         \ 'f': [
+        \ '  <Space>fA    investigate enclosing function',
+        \ '  <Space>fD    duplicate definitions of a symbol',
+        \ '  <Space>fR    reference counts per file',
         \ 'Files',
         \ '  <Space>ff    find file in project path',
         \ '  <Space>e     toggle project explorer',
@@ -470,6 +482,10 @@ function! s:MappingLines() abort
         \ '  <Space>?        help',
         \ '  :CorporateSafeHealth health report',
         \ '',
+        \ '  <Space>P?    project help (Pf files, Pr recent projects, Ps summary)',
+        \ '  <Space>fm    project bookmarks   <Space>fl recent jumps',
+        \ '  <Space>fA    function report     <Space>fD duplicate definitions',
+        \ '  <Space>fR    references by file',
         \ '  Files',
         \ '    <Space>ff       find file in project path',
         \ '    <Space>e        toggle netrw explorer',
@@ -661,7 +677,7 @@ function! s:ShowHealth() abort
 endfunction
 
 nnoremap <leader>? :call <SID>ShowHelp('?')<CR>
-for s:topic in ['f', 'G', 'b', 'c', 's', 't']
+for s:topic in ['f', 'G', 'b', 'c', 's', 't', 'P']
     execute 'nnoremap <leader>' . s:topic . '? :call <SID>ShowHelp(' . string(s:topic) . ')<CR>'
 endfor
 command! CorporateSafeHealth call <SID>ShowHealth()
@@ -1270,7 +1286,7 @@ function! s:DedupQuickfixItems(items) abort
 endfunction
 
 function! s:DecorateQuickfixItems(items, kind, type) abort
-    if empty(a:kind) || a:kind ==# 'call'
+    if empty(a:kind) || a:kind ==# 'raw'
         return a:items
     endif
     let l:decorated = []
@@ -1410,6 +1426,145 @@ function! s:ShowLegacyScratch(name, lines) abort
     normal! gg
 endfunction
 
+" Project lists keep paths separate from their displayed labels. No quickfix changes.
+function! s:OpenProjectRow() abort
+    let l:row = get(b:project_rows, line('.') - 3, {})
+    if line('.') < 3 || empty(l:row)
+        echo 'Select a result and press Enter'
+        return
+    endif
+    if has_key(l:row, 'root')
+        close
+        call s:ProjectFiles(l:row.root, 0)
+        return
+    endif
+    if !filereadable(l:row.path) && !bufloaded(l:row.path)
+        echom 'File no longer available: ' . l:row.path
+        return
+    endif
+    execute 'edit ' . fnameescape(l:row.path)
+    call cursor(get(l:row, 'lnum', 1), get(l:row, 'col', 1))
+    normal! zv
+endfunction
+
+function! s:ProjectList(title, rows) abort
+    if empty(a:rows)
+        echom a:title . ': no entries'
+        return
+    endif
+    botright new
+    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nowrap
+    let b:project_rows = a:rows
+    call setline(1, [a:title . ' (' . len(a:rows) . ')', '/ searches   Enter opens   q closes']
+                \ + map(copy(a:rows), 'v:val.label'))
+    setlocal nomodifiable nomodified
+    nnoremap <silent> <buffer> q :close<CR>
+    nnoremap <silent> <buffer> <CR> :call <SID>OpenProjectRow()<CR>
+    call cursor(3, 1)
+endfunction
+
+function! s:ProjectFiles(root, summary) abort
+    let l:rows = []
+    let l:count = 0
+    let l:types = {}
+    let l:glob = get(g:, 'corporate_safe_picker_glob', '**/*')
+    if empty(l:glob) || l:glob =~# '[`|[:cntrl:]]'
+        echom 'Choose a relative file glob such as src/**/*.py'
+        return
+    endif
+    let l:prefix = substitute(a:root, '/$', '', '') . '/'
+    for l:path in globpath(escape(a:root, ','), l:glob, 0, 1)
+        if !filereadable(l:path)
+            continue
+        endif
+        let l:count += 1
+        let l:name = strpart(l:path, strlen(l:prefix))
+        if a:summary
+            let l:ext = tolower(fnamemodify(l:name, ':e'))
+            let l:ext = empty(l:ext) ? '(no extension)' : '.' . l:ext
+            let l:types[l:ext] = get(l:types, l:ext, 0) + 1
+        else
+            call add(l:rows, {'label': l:name, 'path': l:path})
+        endif
+    endfor
+    if !a:summary
+        call s:ProjectList('Files in ' . a:root, l:rows)
+        return
+    endif
+    let l:lines = ['Project: ' . a:root, 'File glob: ' . l:glob,
+                \ 'Readable files: ' . l:count, '', 'Files by extension']
+    for l:key in sort(keys(l:types))
+        call add(l:lines, printf('  %-20s %d', l:key, l:types[l:key]))
+    endfor
+    call s:ShowLegacyScratch('Corporate-Safe-Project-Summary', l:lines + ['', 'q closes this report'])
+endfunction
+
+function! s:RecentProjects() abort
+    if empty(s:session_dir) || !exists('*json_decode')
+        echom 'Recent projects require session storage and Vim JSON support.'
+        return
+    endif
+    let l:rows = []
+    for l:file in globpath(escape(s:session_dir, ','), '*.vim', 0, 1)
+        " Read only the metadata comment, never execute sessions to build the list.
+        try
+            let l:tail = get(readfile(l:file, '', -1), 0, '')
+            if l:tail !~# '^" CorporateSafeRoot '
+                continue
+            endif
+            let l:root = json_decode(strpart(l:tail, strlen('" CorporateSafeRoot ')))
+            if type(l:root) == v:t_string && isdirectory(l:root)
+                call add(l:rows, {'root': l:root, 'label': l:root, 'time': getftime(l:file)})
+            endif
+        catch
+            continue
+        endtry
+    endfor
+    call sort(l:rows, {a,b -> b.time - a.time})
+    call s:ProjectList('Recent projects', l:rows)
+endfunction
+
+function! s:ProjectLocations(bookmarks) abort
+    let l:rows = []
+    let l:root = substitute(s:ProjectRoot(), '/$', '', '') . '/'
+    if a:bookmarks
+        let l:locations = []
+        for l:mark in split('ABCDEFGHIJKLMNOPQRSTUVWXYZ', '\zs')
+            let [l:buf, l:line, l:col, l:offset] = getpos("'" . l:mark)
+            if l:line > 0
+                call add(l:locations, {'bufnr': l:buf, 'lnum': l:line, 'col': l:col, 'mark': l:mark})
+            endif
+        endfor
+    else
+        let l:locations = reverse(getjumplist()[0])
+    endif
+    for l:item in l:locations
+        let l:name = bufname(l:item.bufnr)
+        if empty(l:name) || !empty(getbufvar(l:item.bufnr, '&buftype'))
+            continue
+        endif
+        let l:path = s:NormalizePath(l:name)
+        if stridx(l:path, l:root) != 0
+            continue
+        endif
+        let l:label = (a:bookmarks ? l:item.mark . '  ' : '') . strpart(l:path, strlen(l:root)) . ':' . l:item.lnum
+        call add(l:rows, {'path': l:path, 'lnum': l:item.lnum, 'label': l:label,
+                    \ 'col': l:item.col + (a:bookmarks ? 0 : 1)})
+    endfor
+    call s:ProjectList(a:bookmarks ? 'Project bookmarks (set with mA to mZ)' : 'Recent project jumps', l:rows)
+endfunction
+
+command! CorporateSafeFiles call <SID>ProjectFiles(<SID>ProjectRoot(), 0)
+command! CorporateSafeProjectSummary call <SID>ProjectFiles(<SID>ProjectRoot(), 1)
+command! CorporateSafeRecentProjects call <SID>RecentProjects()
+command! CorporateSafeBookmarks call <SID>ProjectLocations(1)
+command! CorporateSafeLocations call <SID>ProjectLocations(0)
+nnoremap <leader>Pf :CorporateSafeFiles<CR>
+nnoremap <leader>Ps :CorporateSafeProjectSummary<CR>
+nnoremap <leader>Pr :CorporateSafeRecentProjects<CR>
+nnoremap <leader>fm :CorporateSafeBookmarks<CR>
+nnoremap <leader>fl :CorporateSafeLocations<CR>
+
 function! s:LegacyOutline() abort
     if line('$') == 1 && empty(getline(1)) && empty(expand('%:p'))
         echo 'No file content to outline'
@@ -1477,29 +1632,80 @@ function! s:LegacyCallSites(arg) abort
     endif
 
     let l:pattern = s:LegacySymbolPattern(l:symbol) . '\s*('
+    let l:hits = s:CollectVimgrepItems([l:pattern], l:glob, 'raw', 'C')
+    let l:items = s:CallSiteItems(l:symbol, l:hits)
+    call s:ShowQuickfixItems(l:items, 'Call sites for ' . l:symbol, 'No likely calls to ' . l:symbol)
+endfunction
+
+function! s:CallSiteItems(symbol, hits) abort
+    let l:pattern = s:LegacySymbolPattern(a:symbol) . '\s*('
     " A bare name() can be a shell declaration or a call in other languages.
-    let l:definitions = s:LegacyDefinitionPatterns(l:symbol, 0)
+    let l:definitions = s:LegacyDefinitionPatterns(a:symbol, 0)
     let l:items = []
-    for l:item in s:CollectVimgrepItems([l:pattern], l:glob, 'call', 'C')
-        let l:text = l:item.text
-        if s:LegacyIsCommentLine(l:text)
+    for l:hit in a:hits
+        let l:text = l:hit.text
+        if match(l:text, l:pattern, l:hit.col - 1) != l:hit.col - 1 || s:LegacyIsCommentLine(l:text)
             continue
         endif
         " Exclude declarations, but keep later calls on the same line.
         let l:declaration = 0
         for l:rule in l:definitions
-            if l:text =~# l:rule && match(l:text, l:pattern) + 1 == l:item.col
+            if l:text =~# l:rule && match(l:text, l:pattern) + 1 == l:hit.col
                 let l:declaration = 1
                 break
             endif
         endfor
         if !l:declaration
+            let l:item = copy(l:hit)
             let l:item.type = 'C'
             let l:item.text = '[call] ' . l:text
             call add(l:items, l:item)
         endif
     endfor
-    call s:ShowQuickfixItems(l:items, 'Call sites for ' . l:symbol, 'No likely calls to ' . l:symbol)
+    return l:items
+endfunction
+
+function! s:SymbolSummary(arg, duplicates) abort
+    let l:symbol = s:LegacyResolveSymbol(a:arg, 'Symbol')
+    if empty(l:symbol)
+        return
+    endif
+    let l:glob = s:LegacyResolveGlob(empty(a:arg))
+    if empty(l:glob)
+        return
+    endif
+    if a:duplicates
+        let l:defs = s:DefinitionItems(l:symbol, l:glob)
+        if len(l:defs) < 2
+            echom 'No duplicate definitions for ' . l:symbol
+            return
+        endif
+        call s:ShowQuickfixItems(l:defs, 'Possible duplicate definitions: ' . l:symbol, '')
+        return
+    endif
+    let l:refs = s:CollectVimgrepItems([s:LegacySymbolPattern(l:symbol)], l:glob, 'reference', 'R')
+    let l:counts = {}
+    let l:files = []
+    for l:ref in l:refs
+        if !has_key(l:counts, l:ref.bufnr)
+            let l:counts[l:ref.bufnr] = 0
+            call add(l:files, l:ref)
+        endif
+        let l:counts[l:ref.bufnr] += 1
+    endfor
+    for l:first in l:files
+        let l:first.text = printf('%d mentions | %s', l:counts[l:first.bufnr], l:first.text)
+    endfor
+    call s:ShowQuickfixItems(l:files, printf('%s: %d mentions in %d files', l:symbol, len(l:refs), len(l:files)), 'No references for ' . l:symbol)
+endfunction
+
+function! s:InvestigateFunction() abort
+    let l:context = s:LegacyCurrentContext()
+    if empty(l:context) || line('.') > l:context.end || l:context.name ==# '(unknown)'
+        echo 'Place the cursor inside a named function.'
+        return
+    endif
+    call s:LegacyInspect(l:context.name)
 endfunction
 
 function! s:StepDefinition(direction) abort
@@ -1572,13 +1778,22 @@ function! s:LegacyInspect(arg) abort
 
     let l:context = s:LegacyCurrentContext()
     let l:definitions = s:DefinitionItems(l:symbol, l:glob)
-    let l:references = s:CollectVimgrepItems([s:LegacySymbolPattern(l:symbol)], l:glob, 'reference', 'R')
+    " Reuse raw reference hits to avoid scanning the whole tree a third time.
+    let l:hits = s:CollectVimgrepItems([s:LegacySymbolPattern(l:symbol)], l:glob, 'raw', 'R')
+    let l:calls = s:CallSiteItems(l:symbol, l:hits)
+    let l:references = s:DecorateQuickfixItems(l:hits, 'reference', 'R')
+    let l:files = {}
+    for l:hit in l:references + l:definitions + l:calls
+        let l:files[l:hit.bufnr] = 1
+    endfor
     let l:outgoing = s:LegacyOutgoingItemsForContext(l:context)
     let l:lines = [
         \ 'Legacy Symbol Inspection',
         \ 'Enter opens a result in this split. Press q to close the report.',
         \ '',
         \ 'Symbol: ' . l:symbol,
+        \ printf('Definitions: %d   Mentions: %d   Likely calls: %d   Files: %d',
+        \        len(l:definitions), len(l:references), len(l:calls), len(l:files)),
         \ 'File glob: ' . l:glob,
         \ 'Current file: ' . (empty(expand('%:p')) ? '[no file]' : fnamemodify(expand('%:p'), ':.')),
         \ ]
@@ -1594,7 +1809,9 @@ function! s:LegacyInspect(arg) abort
     let l:targets = {}
     call extend(l:lines, s:QuickfixReportLines('Likely definitions', l:definitions, 12, len(l:lines), l:targets))
     call add(l:lines, '')
-    call extend(l:lines, s:QuickfixReportLines('References / callers', l:references, 20, len(l:lines), l:targets))
+    call extend(l:lines, s:QuickfixReportLines('Likely call sites', l:calls, 20, len(l:lines), l:targets))
+    call add(l:lines, '')
+    call extend(l:lines, s:QuickfixReportLines('Text references', l:references, 20, len(l:lines), l:targets))
     call add(l:lines, '')
     call extend(l:lines, s:QuickfixReportLines('Likely outgoing calls in current context', l:outgoing, 20, len(l:lines), l:targets))
     call extend(l:lines, [
@@ -1702,6 +1919,12 @@ function! s:LegacyTagJump(arg) abort
     execute 'tjump ' . l:symbol
 endfunction
 
+command! CorporateSafeInvestigate call <SID>InvestigateFunction()
+command! -nargs=? CorporateSafeDuplicates call <SID>SymbolSummary(<q-args>, 1)
+command! -nargs=? CorporateSafeReferenceSummary call <SID>SymbolSummary(<q-args>, 0)
+nnoremap <leader>fA :CorporateSafeInvestigate<CR>
+nnoremap <leader>fD :CorporateSafeDuplicates<CR>
+nnoremap <leader>fR :CorporateSafeReferenceSummary<CR>
 command! -nargs=? CorporateSafeCallSites call <SID>LegacyCallSites(<q-args>)
 command! CorporateSafeNextDefinition call <SID>StepDefinition(1)
 command! CorporateSafePreviousDefinition call <SID>StepDefinition(-1)
@@ -2438,6 +2661,9 @@ function! s:SaveCurrentSession(force_for_exit) abort
     let l:pending = l:session_file . '.' . getpid() . '.pending'
     try
         execute 'mksession! ' . fnameescape(l:pending)
+        if exists('*json_encode')
+            call writefile(['" CorporateSafeRoot ' . json_encode(s:CurrentSessionRoot())], l:pending, 'a')
+        endif
         if rename(l:pending, l:session_file) != 0
             throw 'Cannot replace ' . l:session_file
         endif

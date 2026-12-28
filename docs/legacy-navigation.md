@@ -4,6 +4,9 @@ These mappings are intentionally heuristic. They are meant to help you orient yo
 
 | Action | Shortcut / command |
 | ------ | ------------------ |
+| Investigate the enclosing function | `Space fA` or `:CorporateSafeInvestigate` |
+| Compare definitions of one name | `Space fD` or `:CorporateSafeDuplicates {name}` |
+| Group mentions by file | `Space fR` or `:CorporateSafeReferenceSummary {name}` |
 | Current file function/class outline | `Space fo` or `:CorporateSafeOutline` |
 | Likely definition for a symbol | `Space fd` or `:CorporateSafeDefinitions {name}` |
 | Next definition in file | `Space fn` or `:CorporateSafeNextDefinition` |
@@ -31,6 +34,23 @@ let g:corporate_safe_legacy_glob = 'src/**/*'
 ```
 
 Vim tag navigation is enabled with `set tags=./tags;,tags;`, so Vim searches for `tags` files from the current file upward. This configuration does not require or generate ctags; `Space ft` only becomes useful if your environment already provides an approved tags file.
+
+## Investigate a function
+
+Place the cursor inside a named function and press `Space fA`. This uses
+the configured legacy glob and the enclosing definition, even if your
+cursor is on a different symbol. Press Enter on a report row to jump.
+For a different search scope, use `Space fI` and enter a symbol and glob.
+
+The report counts text occurrences, including definitions, and lists
+likely calls separately. The outgoing list describes the current context.
+Counts cover all hits even when long sections display only the first results.
+Use `Space fC` for the full call-site list.
+
+`Space fR` puts one quickfix entry per file at its first mention.
+`Space fD` opens quickfix only when two or more likely definitions match.
+Review overloads and names in different namespaces before treating them
+as duplicates. Both prompts accept a symbol and glob.
 
 ## Trace a call
 
