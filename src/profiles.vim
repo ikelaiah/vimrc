@@ -41,6 +41,34 @@ function! s:SelectProfile() abort
     return l:name
 endfunction
 
+" A session-only draft. Capture explicit options before profile defaults.
+let s:pref_specs = [
+            \ ['profile', 'Startup profile', 'default', s:profile_names],
+            \ ['truecolor', 'True colour', 'auto', [0, 1]],
+            \ ['search_limit', 'Search matches', 0, [0, 99999999]],
+            \ ['picker_limit', 'Picker files', 0, [0, 99999999]],
+            \ ['auto_sessions', 'Automatic sessions', 1, [0, 1]],
+            \ ['timeoutlen', 'Timeout (ms)', 900, [1, 60000]],
+            \ ['deep_find', 'Deep find', 1, [0, 1]],
+            \ ['no_local_state', 'Disable local state', 0, [0, 1]],
+            \ ['auto_clipboard', 'Automatic clipboard', 0, [0, 1]],
+            \ ['indent', 'Indent width', 'inherit', [1, 16]],
+            \ ['expandtab', 'Expand tabs', 'inherit', [0, 1]],
+            \ ['wrap', 'Wrap lines', 'inherit', [0, 1]],
+            \ ['column', 'Guide column', 'inherit', [0, 999]]]
+let s:global_count = 9
+let s:initial = {}
+for s:spec in s:pref_specs[1 : s:global_count - 1]
+    let s:key = 'corporate_safe_' . s:spec[0]
+    if has_key(g:, s:key)
+        let s:value = g:[s:key]
+        if type(s:value) == v:t_number && s:value >= s:spec[3][0] && s:value <= s:spec[3][1]
+            let s:initial[s:spec[0]] = s:value
+        else
+            call s:ProfileWarning('Outside editor range. Export omits ' . s:spec[0])
+        endif
+    endif
+endfor
 let s:active_profile = s:SelectProfile()
 
 " Accept data only. Never execute option strings or read a project config.
@@ -57,12 +85,14 @@ function! s:FileStyles() abort
             call s:ProfileWarning('Ignoring an invalid filetype preference.')
             continue
         endif
-        let l:valid[l:ft] = {}
         for [l:key, l:value] in items(l:style)
             if !has_key(l:ranges, l:key) || type(l:value) != v:t_number
                         \ || l:value < l:ranges[l:key][0] || l:value > l:ranges[l:key][1]
                 call s:ProfileWarning('Ignoring invalid setting for ' . l:ft . '. See the profile guide.')
                 continue
+            endif
+            if !has_key(l:valid, l:ft)
+                let l:valid[l:ft] = {}
             endif
             let l:valid[l:ft][l:key] = l:value
         endfor

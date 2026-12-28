@@ -18,6 +18,9 @@
 ?	nnoremap <leader>U? :call <SID>ShowHelp('U')<CR>	Preferences
 
 ## U Preferences
+U	nnoremap <leader>Uc :CorporateSafeConfigure<CR>	Draft startup preferences
+U	nnoremap <leader>Ue :CorporateSafeExport<CR>	Preview preference export
+U	nnoremap <leader>Ud :CorporateSafeDefaults<CR>	Compare draft with defaults
 U	nnoremap <leader>Up :CorporateSafeProfiles<CR>	Browse startup profiles
 U	nnoremap <leader>Us :CorporateSafeSettings<CR>	Inspect active settings
 U	nnoremap <leader>Ui :CorporateSafeIndent<CR>	Set indent width for this buffer
