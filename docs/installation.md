@@ -16,7 +16,7 @@ No internet connection is needed to edit files.
 From a new folder, download the pinned release if needed.
 
 ```bash
-curl -fLSs https://raw.githubusercontent.com/ikelaiah/vimrc/v2.5.1/.vimrc -o corporate-safe.vimrc
+curl -fLSs https://raw.githubusercontent.com/ikelaiah/vimrc/v2.6.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -45,7 +45,7 @@ To roll back, move the installed file to a free name with
 Use PowerShell in a new folder. Skip the download for an offline copy.
 
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/ikelaiah/vimrc/v2.5.1/.vimrc -OutFile corporate-safe.vimrc
+Invoke-WebRequest https://raw.githubusercontent.com/ikelaiah/vimrc/v2.6.0/.vimrc -OutFile corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -73,7 +73,7 @@ configuration named `.vimrc`, which may be hidden in a file manager.
 Use the SHA256SUMS attached to the **same release**. The automatically
 generated GitHub source archives have different contents.
 
-With both assets and SHA256SUMS in one directory, run `sha256sum -c SHA256SUMS`
+With the standalone file, starter.vim, ZIP and SHA256SUMS in one directory, run `sha256sum -c SHA256SUMS`
 on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. For a single file,
 compare `sha256sum corporate-safe.vimrc` with the matching line in SHA256SUMS.
 On Windows use PowerShell.

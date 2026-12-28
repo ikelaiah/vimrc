@@ -16,3 +16,7 @@ for colors in '' truecolor; do
   grep -q passed result.txt
   : >result.txt
 done
+mkdir -p "$HOME/.vim"
+cp "$root/.vimrc" "$HOME/.vim/corporate-safe.vim"
+vim -Nu "$root/docs/starter.vim" -i NONE -es -V1 -S "$root/tests/starter.vim"
+grep -q passed starter.txt

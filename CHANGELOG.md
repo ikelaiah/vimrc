@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-28
+
+- Keep using one standalone vimrc or install starter.vim as your personal file and replace only ~/.vim/corporate-safe.vim on upgrades.
+- Draft startup and language settings with Space Uc, compare with Space Ud and preview a snippet with Space Ue. Saving requires a new filename. Review and merge the snippet before restarting.
+- Check installation mode, custom settings and warnings with :CorporateSafeHealth. The offline ZIP includes the starter and guide.
+- Private mode disables crash recovery. Saving a snippet explicitly still writes a file.
+
 ## [2.5.1] - 2026-12-28
 
 - Profile setup now preserves command-line overrides. Replace any unconditional profile assignment copied from v2.5.0 with the get() example in docs/profiles.md.
