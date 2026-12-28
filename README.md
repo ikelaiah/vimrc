@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.4.0-informational)
+![Version](https://img.shields.io/badge/version-2.5.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -25,8 +25,8 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.4.0/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.4.0).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.5.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.5.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 Moving from v1.9? [Follow the upgrade guide](docs/migration.md).
@@ -46,7 +46,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.4.0/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.5.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -76,6 +76,28 @@ Press `q` to close the report.
 
 [Try the guided exercise](docs/getting-started.md) or
 [translate familiar VS Code shortcuts](docs/vscode-transition.md).
+
+## Choose a startup profile
+
+Press `Space Up` to browse profiles and Enter to see how to start one.
+Use `Space Us` to check effective settings. `Space Ui` changes indentation
+width for the current buffer without reformatting text.
+
+| Profile | When to use it |
+| --- | --- |
+| `default` | Keep the existing editing and recovery settings |
+| `large` | Limit search, file and symbol results in large repositories |
+| `private` | Disable local recovery files and automatic clipboard sharing |
+| `terminal` | Disable truecolor and allow more time for shortcuts |
+
+For example, try the large-repository settings with your installed vimrc.
+
+```bash
+vim --cmd "let g:corporate_safe_profile='large'" .
+```
+
+**Private mode disables crash recovery.** It leaves existing files on disk.
+[Profile setup, overrides and per-language indentation](docs/profiles.md)
 
 ## Search and navigate
 
@@ -184,6 +206,7 @@ filter by key or description. Enter jumps to the matching help entry.
 | Shortcut | Topics |
 | --- | --- |
 | `Space P?` | Project navigation and bookmarks |
+| `Space U?` | Profiles and preferences |
 | `Space I?` | Symbols, impact and investigation history |
 | `Space f?` | Files and code investigation |
 | `Space G?` | Optional Git commands |

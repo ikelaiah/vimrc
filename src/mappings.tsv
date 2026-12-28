@@ -15,6 +15,13 @@
 
 ?	nnoremap <leader>I? :call <SID>ShowHelp('I')<CR>	Code investigation
 
+?	nnoremap <leader>U? :call <SID>ShowHelp('U')<CR>	Preferences
+
+## U Preferences
+U	nnoremap <leader>Up :CorporateSafeProfiles<CR>	Browse startup profiles
+U	nnoremap <leader>Us :CorporateSafeSettings<CR>	Inspect active settings
+U	nnoremap <leader>Ui :CorporateSafeIndent<CR>	Set indent width for this buffer
+
 ## I Code investigation
 I	nnoremap <leader>Ih :CorporateSafeInvestigationHistory<CR>	Open investigation history
 I	nnoremap <leader>Ib :CorporateSafeInvestigationBack<CR>	Previous investigation

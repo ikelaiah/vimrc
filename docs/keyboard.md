@@ -24,6 +24,15 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | `Space s?` | Sessions |
 | `Space r?` | Search tools |
 | `Space I?` | Code investigation |
+| `Space U?` | Preferences |
+
+## Preferences
+
+| Keys | Action |
+| --- | --- |
+| `Space Up` | Browse startup profiles |
+| `Space Us` | Inspect active settings |
+| `Space Ui` | Set indent width for this buffer |
 
 ## Code investigation
 

@@ -9,7 +9,9 @@ commands as `python3 scripts/build.py`.
 | Source | Responsibility |
 | --- | --- |
 | VERSION | Release version embedded in the standalone file |
-| src/core.vim | Compatibility, defaults and local state paths |
+| src/bootstrap.vim | Compatibility, encoding and version checks |
+| src/profiles.vim | Startup presets, validated preferences and reports |
+| src/core.vim | Defaults and local state paths |
 | src/appearance.vim | Colors, display and status line |
 | src/editing.vim | Indentation, clipboard, highlighting and whitespace |
 | src/navigation.vim | File lookup, working directories and netrw |

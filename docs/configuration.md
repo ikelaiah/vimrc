@@ -1,4 +1,9 @@
-## Recommended Profiles
+# Configuration
+
+See [startup profiles and filetype preferences](profiles.md) for named
+presets. The individual settings below also work without a named profile.
+
+## Recommended settings
 
 Use the default profile first. Add one of these snippets near the top of your installed `.vimrc` only when your environment needs it.
 
@@ -122,6 +127,8 @@ take 1 for enabled and 0 for disabled. Names from v1.9 remain valid.
 
 | Option suffix | Default | Meaning |
 | --- | --- | --- |
+| profile | default | Startup preset |
+| filetypes | {} | Per-filetype editing preferences |
 | auto_sessions | 1 | Restore and save folder sessions |
 | no_local_state | 0 | Suppress configured recovery and history files |
 | auto_clipboard | 0 | Share ordinary yanks and puts when supported |
