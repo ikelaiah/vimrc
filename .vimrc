@@ -80,8 +80,9 @@ endif
 let s:ssh = !empty($SSH_CONNECTION) || !empty($SSH_TTY) || !empty($SSH_CLIENT)
 let s:rgb = $COLORTERM =~? '^\%(truecolor\|24bit\)$' || $TERM =~? '-direct$'
             \ || (!s:ssh && !empty($WT_SESSION))
+let s:want_rgb = get(g:, 'corporate_safe_truecolor', s:rgb)
 if exists('&termguicolors') && !has('gui_running')
-    silent! let &termguicolors = get(g:, 'corporate_safe_truecolor', s:rgb)
+    silent! let &termguicolors = s:want_rgb
 endif
 
 " ----------------------------------------------------------
@@ -583,6 +584,7 @@ function! s:ShowHealth() abort
         \ '  Automatic clipboard: ' . s:YesNo(s:ClipboardAvailable() && get(g:, 'corporate_safe_auto_clipboard', 0)),
         \ '  Git executable (optional): ' . s:GitExecutableStatus(),
         \ '  Git repository: ' . s:GitRootStatus(),
+        \ '  Truecolor requested: ' . s:YesNo(s:want_rgb),
         \ '  Truecolor option: ' . s:YesNo(exists('&termguicolors')),
         \ '  Truecolor enabled: ' . s:OptionStatus('&termguicolors', exists('&termguicolors') && &termguicolors),
         \ '  Netrw Lexplore: ' . s:NetrwStatus(),
@@ -632,7 +634,9 @@ function! s:ShowHealth() abort
     if exists(':Lexplore') != 2
         call add(l:tips, '  Check the bundled netrw runtime or use Space ff to find files.')
     endif
-    if s:ssh && !s:rgb
+    if s:want_rgb && !has('gui_running') && (!exists('&termguicolors') || !&termguicolors)
+        call add(l:tips, '  Vim could not enable RGB on this console. Using standard terminal colors.')
+    elseif s:ssh && !s:want_rgb && !s:rgb
         call add(l:tips, '  SSH terminal did not advertise RGB. Check COLORTERM before forcing truecolor.')
     endif
     if g:corporate_safe_no_local_state

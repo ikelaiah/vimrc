@@ -14,8 +14,15 @@ endif
 if $CS_VERSION !=# ''
     call assert_equal(str2nr($CS_VERSION), v:version)
 endif
-if exists('&termguicolors')
-    call assert_equal($COLORTERM ==# 'truecolor', &termguicolors)
+let requested = $COLORTERM ==# 'truecolor'
+let enabled = exists('&termguicolors') && &termguicolors
+if requested && !enabled && has('win32')
+    " A headless Windows console can expose the option but reject RGB.
+    " Verify independently that this Vim cannot switch it on.
+    silent! set termguicolors
+    call assert_false(&termguicolors)
+elseif exists('&termguicolors')
+    call assert_equal(requested, enabled)
 endif
 call assert_equal(!empty(maparg(' y', 'n')), !empty(maparg(' p', 'n')))
 if !has('clipboard')
@@ -40,7 +47,12 @@ bwipeout!
 call feedkeys(' sr', 'xt')
 call assert_equal(file, expand('%:t'))
 CorporateSafeHealth
-call assert_match('Recommendations', join(getline(1,'$')))
+let report = join(getline(1,'$'))
+call assert_match('Recommendations', report)
+call assert_match('Truecolor requested: ' . (requested ? 'yes' : 'no'), report)
+if requested && !enabled
+    call assert_match('Vim could not enable RGB', report)
+endif
 call assert_match('SSH session: yes', join(getline(1,'$')))
 call assert_match('Clipboard access:', join(getline(1,'$')))
 call feedkeys('q', 'xt')
