@@ -27,3 +27,10 @@ for row in Path('src/mappings.tsv').read_text().splitlines():
     assert f'| `{pretty}` | {label} |' in keyboard
     page = vimrc.split(f"let s:help_pages['{group[0]}'] = [", 1)[1].split('\\ ]', 1)[0]
     assert label.replace("'", "''") in page
+
+# Every palette action and generated CorporateSafe command must exist.
+defined = set(re.findall(r'^command! .*?\b(CorporateSafe\w+)\b', vimrc, re.M))
+palette = Path('src/interactive.vim').read_text()
+actions = set(re.findall(r"'(CorporateSafe\w+)'\]", palette))
+actions.update(re.findall(r':(CorporateSafe\w+)<CR>', Path('src/mappings.tsv').read_text()))
+assert actions and not actions - defined, actions - defined

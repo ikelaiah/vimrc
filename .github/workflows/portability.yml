@@ -5,7 +5,7 @@ on:
   pull_request:
 
 concurrency:
-  group: portability-${{ github.ref }}
+  group: portability-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -27,7 +27,8 @@ jobs:
             platform: macos
           - os: windows-latest
             platform: git-bash
-    runs-on: ${{ matrix.os }}
+    # A new run attempt can use the other hosted macOS pool.
+    runs-on: ${{ matrix.platform == 'macos' && github.run_attempt > 1 && 'macos-15' || matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

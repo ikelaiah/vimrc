@@ -2,7 +2,15 @@ name: Vimrc Smoke Test
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+concurrency:
+  group: smoke-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   source-vimrc:
@@ -396,7 +404,10 @@ jobs:
         run: python3 tests/hardening.py
 
       - name: Report startup and peak memory
-        run: python3 tests/startup.py
+        run: |
+          set -o pipefail
+          python3 tests/startup.py | tee -a "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check preview, selection, undo and replacement safeguards
         run: python3 tests/replacement.py
@@ -415,10 +426,16 @@ jobs:
         run: python3 tests/discovery.py
 
       - name: Benchmark result filtering and preview
-        run: python3 tests/search_benchmark.py
+        run: |
+          set -o pipefail
+          python3 tests/search_benchmark.py | tee -a "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
 
       - name: Benchmark 10,000 project files
-        run: python3 tests/picker.py
+        run: |
+          set -o pipefail
+          python3 tests/picker.py | tee -a "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
 
       - name: Test interactive lists, command review and focus mode
         run: |

@@ -79,12 +79,29 @@ to zero to disable the additional in-memory list.
 let g:corporate_safe_search_history_limit = 20
 let g:corporate_safe_search_context_lines = 3
 let g:corporate_safe_search_case_sensitive = 0
+let g:corporate_safe_replace_max_total_bytes = 16777216
 let g:corporate_safe_replace_max_files = 100
 let g:corporate_safe_replace_max_matches = 1000
 let g:corporate_safe_replace_max_bytes = 2097152
 ```
 
-The byte limit applies to each input and proposed output. See
+The total budget caps retained input bytes at 16 MiB by default. The diff,
+replacement strings and Vim data structures require additional memory.
+Exceeding the budget cancels the entire plan. Narrow the glob and retry.
+
+The per-file byte limit applies to each input and proposed output. See
 [configuration](configuration.md) for glob and result limits.
+
+## Troubleshooting
+
+- **Location changed** means the line on disk no longer matches the search
+  result. Use `Space rl` in the original directory to search again.
+- **Skipped file** means the preview or final check found a conflict. Save
+  existing work separately, verify the target and encoding, then rerun the
+  preview. Mixed line endings and unsupported encodings are skipped.
+- **Interrupted** means earlier buffers can contain changes. Read the report,
+  inspect the interrupted file and use `Space bb` to review modified buffers.
+  Undo each unwanted change with `u` before further edits. Unattempted files
+  need a new preview. Never save all buffers blindly.
 
 [Keyboard reference](keyboard.md) · [Back to the overview](../README.md)

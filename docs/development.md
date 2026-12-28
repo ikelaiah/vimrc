@@ -96,3 +96,14 @@ For v2.3 search changes, run `python3 tests/search_benchmark.py` to filter
 `python3 tests/replacement.py` on Linux to verify on-disk bytes, skipped
 targets, literal replacement, undo and interruption during the second file.
 The interruption test sends SIGINT to its own disposable Vim process.
+
+## Recovering a hosted runner failure
+
+Inspect the failed job's annotations and logs first. If GitHub reports
+that no hosted runner acquired the job, use **Re-run failed jobs** on
+the same revision. On reruns the macOS job requests macOS 15 ARM instead
+of the initial Intel runner. A test failure requires diagnosis and a fix. Keep all
+platforms enabled and wait for the merge commit checks before publishing.
+Each main commit has its own concurrency group. Superseded PR runs cancel
+automatically. Smoke tests run on PRs and main and include timings in the
+Actions summary.

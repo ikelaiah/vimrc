@@ -35,6 +35,12 @@ function! s:ClipboardMappingStatus() abort
     return s:ClipboardAvailable() ? 'enabled' : 'unavailable'
 endfunction
 
+function! s:SearchStatus() abort
+    let l:context = getqflist({'context': 1}).context
+    let l:q = type(l:context) == v:t_dict ? get(l:context, 'corporate_search', {}) : {}
+    return empty(l:q) ? 'no active project search' : printf('%d (truncated: %s)', l:q.count, s:YesNo(l:q.truncated))
+endfunction
+
 function! s:ShowHealth() abort
     let l:session_file = s:CurrentSessionFile()
     let l:vim_version = printf('%d.%02d', v:version / 100, v:version % 100)
@@ -97,6 +103,13 @@ function! s:ShowHealth() abort
         \ '  Replacement limits (files / matches / bytes): ' . get(g:, 'corporate_safe_replace_max_files', 100)
         \     . ' / ' . get(g:, 'corporate_safe_replace_max_matches', 1000)
         \     . ' / ' . get(g:, 'corporate_safe_replace_max_bytes', 2097152),
+        \ '  Replacement input budget (bytes): ' . get(g:, 'corporate_safe_replace_max_total_bytes', 16777216),
+        \ '  Automatic replacement writes: disabled',
+        \ '  Search history entries: ' . len(s:search_history),
+        \ '  Search results: ' . s:SearchStatus(),
+        \ '  Cached picker files: ' . len(get(s:picker_cache, 'rows', [])),
+        \ '  Picker cache lifetime (seconds): ' . get(g:, 'corporate_safe_picker_cache_seconds', 30),
+        \ '  Favourites storage: ' . (empty(s:PinStore()) || empty(get(get(s:pins, s:ProjectRoot(), {}), 'file', 'available')) ? 'memory only' : 'configured'),
         \ '  Mapping timeout (ms): ' . &timeoutlen,
         \ '  Last session save: ' . s:last_session_save_status,
         \ '  Last session restore: ' . s:last_session_restore_status,
