@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-28
+
+- Cancel filter prompts with Esc without losing results. Esc also closes the picker.
+- Restore visual guides on buffer changes and in new splits.
+- Match separate search words on older Vim builds. Test history previews with punctuation and Unicode.
+- Add a repeatable 10,000-file project benchmark.
+
 ## [2.1.0] - 2026-12-28
 
 - Open the command palette with `Space a` and project dashboard with `Space Pd`.

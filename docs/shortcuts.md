@@ -116,7 +116,8 @@ review. Edit it, press Esc to cancel or Enter again to run it.
 
 `Space Z` hides line numbers, list characters, cursor line, signs, fold
 columns and color columns in this window. Toggle again to restore the
-previous settings. Lowercase `Space z` still toggles wrapping.
+previous settings. Changing buffers ends focus mode. A new split starts
+with the original guides. Lowercase `Space z` still toggles wrapping.
 
 ---
 

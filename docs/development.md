@@ -16,6 +16,7 @@ commands as `python3 scripts/build.py`.
 | src/storage.vim | Backup, swap, undo and large files |
 | src/search.vim | Project search and quickfix |
 | src/projects.vim | Project lists and bookmarks |
+| src/interactive.vim | Picker filters, actions and focus mode |
 | src/legacy.vim | Definitions, references and inspection |
 | src/git.vim | Optional Git commands |
 | src/sessions.vim | Project roots and session lifecycle |
@@ -77,3 +78,11 @@ and the title without the version. The job checks that the requested SHA
 is the selected main revision and verifies the package before publishing.
 Only the manually dispatched publishing job requests repository write access.
 Use one publishing method per version.
+
+## Measuring interactive performance
+
+Run `python3 tests/picker.py` to create 10,000 disposable files and time
+the first open, second open and a filter. Use `python3 tests/startup.py`
+on Linux for warm startup and peak memory. Compare builds on the same
+machine. CI checks correctness and reports times without fixed hardware
+thresholds.
