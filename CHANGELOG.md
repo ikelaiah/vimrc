@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-28
+
+- Install the standalone `corporate-safe.vimrc` as before. Existing settings, shortcuts and project sessions are retained.
+- Build the distribution from focused Vim modules. A shared mapping catalog generates the bindings, in-editor help, health reference and keyboard guide.
+- Download the offline ZIP for documentation and examples. Verify either download against `SHA256SUMS`.
+- See `docs/migration.md` for upgrades and `docs/development.md` for the build and release process.
+
 ## [1.9.0] - 2026-12-28
 
 - Browse project files, recent saved projects and extension counts with `Space Pf`, `Space Pr` and `Space Ps`. Use uppercase P to preserve clipboard paste.

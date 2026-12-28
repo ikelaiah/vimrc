@@ -1,0 +1,70 @@
+# Building and releasing Corporate-Safe Vim
+
+The downloadable vimrc runs on stock Vim. Contributors need Python 3.9+
+with the standard library to build it. The shell wrapper runs the same
+commands as `python3 scripts/build.py`.
+
+## Source layout
+
+| Source | Responsibility |
+| --- | --- |
+| VERSION | Release version embedded in the standalone file |
+| src/core.vim | Compatibility, defaults and local state paths |
+| src/appearance.vim | Colors, display and status line |
+| src/editing.vim | Indentation, clipboard, highlighting and whitespace |
+| src/navigation.vim | File lookup, working directories and netrw |
+| src/storage.vim | Backup, swap, undo and large files |
+| src/search.vim | Project search and quickfix |
+| src/projects.vim | Project lists and bookmarks |
+| src/legacy.vim | Definitions, references and inspection |
+| src/git.vim | Optional Git commands |
+| src/sessions.vim | Project roots and session lifecycle |
+| src/health.vim and src/help.vim | Diagnostic and help windows |
+| src/mappings.tsv | Global mappings, topic names and descriptions |
+
+The builder assembles modules in the order listed in `MODULES`. They share
+one script-local namespace. Register new modules in that list. Keep mappings
+that belong only to a scratch buffer next to the code creating the buffer.
+
+## Change a shortcut
+
+Edit a tab-separated row in `src/mappings.tsv`. Each section starts with
+two hash signs, a topic key and the section title. Each row contains the
+topic key, a Vim mapping command and a description. Append an asterisk
+to the topic key to also list it on the index, or a plus sign to require
+clipboard access. Keep one mapping per mode and key. Add a corresponding
+help binding when creating a topic.
+
+Run these commands from the repository root.
+
+```sh
+scripts/build.sh
+scripts/build.sh --check
+python3 tests/mappings.py
+python3 tests/distribution.py
+bash tests/portable.sh
+```
+
+Commit the source, generated `.vimrc` and generated `docs/keyboard.md`
+together. The distribution test exercises stale output, duplicate bindings,
+repeatable ZIPs and standalone startup. CI also runs the smoke and platform
+suites. Development tools and source modules stay out of the runtime file.
+
+## Release procedure
+
+1. Update VERSION, the changelog, README badge and pinned download links.
+   Regenerate both outputs. Open a PR and verify every CI job.
+2. CI runs `scripts/build.sh --check --package` and uploads an artifact
+   containing the standalone file, offline ZIP and SHA256SUMS. ZIP entries
+   have a fixed order, timestamp and permissions. The offline ZIP includes
+   the docs, screenshots, example, changelog, version and license.
+3. After merge, fetch origin and check out the tested main commit in a clean
+   Linux clone. With release authorization, GitHub CLI and sha256sum, run
+   `scripts/release.sh "Release title"`. The script verifies the build,
+   derives release notes from the changelog and publishes the three files
+   at the checked-out commit. The CI workflow has read-only repository access.
+4. Verify the tag against the merge SHA. Download all three release assets
+   into a new directory and verify the hashes using the
+   [installation instructions](installation.md#verify-a-release).
+
+[Back to the overview](../README.md)

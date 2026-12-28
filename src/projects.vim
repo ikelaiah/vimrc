@@ -1,0 +1,133 @@
+" Project lists keep paths separate from their displayed labels. No quickfix changes.
+function! s:OpenProjectRow() abort
+    let l:row = get(b:project_rows, line('.') - 3, {})
+    if line('.') < 3 || empty(l:row)
+        echo 'Select a result and press Enter'
+        return
+    endif
+    if has_key(l:row, 'root')
+        close
+        call s:ProjectFiles(l:row.root, 0)
+        return
+    endif
+    if !filereadable(l:row.path) && !bufloaded(l:row.path)
+        echom 'File no longer available: ' . l:row.path
+        return
+    endif
+    execute 'edit ' . fnameescape(l:row.path)
+    call cursor(get(l:row, 'lnum', 1), get(l:row, 'col', 1))
+    normal! zv
+endfunction
+
+function! s:ProjectList(title, rows) abort
+    if empty(a:rows)
+        echom a:title . ': no entries'
+        return
+    endif
+    botright new
+    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nowrap
+    let b:project_rows = a:rows
+    call setline(1, [a:title . ' (' . len(a:rows) . ')', '/ searches   Enter opens   q closes']
+                \ + map(copy(a:rows), 'v:val.label'))
+    setlocal nomodifiable nomodified
+    nnoremap <silent> <buffer> q :close<CR>
+    nnoremap <silent> <buffer> <CR> :call <SID>OpenProjectRow()<CR>
+    call cursor(3, 1)
+endfunction
+
+function! s:ProjectFiles(root, summary) abort
+    let l:rows = []
+    let l:count = 0
+    let l:types = {}
+    let l:glob = get(g:, 'corporate_safe_picker_glob', '**/*')
+    if empty(l:glob) || l:glob =~# '[`|[:cntrl:]]'
+        echom 'Choose a relative file glob such as src/**/*.py'
+        return
+    endif
+    let l:prefix = substitute(a:root, '/$', '', '') . '/'
+    for l:path in globpath(escape(a:root, ','), l:glob, 0, 1)
+        if !filereadable(l:path)
+            continue
+        endif
+        let l:count += 1
+        let l:name = strpart(l:path, strlen(l:prefix))
+        if a:summary
+            let l:ext = tolower(fnamemodify(l:name, ':e'))
+            let l:ext = empty(l:ext) ? '(no extension)' : '.' . l:ext
+            let l:types[l:ext] = get(l:types, l:ext, 0) + 1
+        else
+            call add(l:rows, {'label': l:name, 'path': l:path})
+        endif
+    endfor
+    if !a:summary
+        call s:ProjectList('Files in ' . a:root, l:rows)
+        return
+    endif
+    let l:lines = ['Project: ' . a:root, 'File glob: ' . l:glob,
+                \ 'Readable files: ' . l:count, '', 'Files by extension']
+    for l:key in sort(keys(l:types))
+        call add(l:lines, printf('  %-20s %d', l:key, l:types[l:key]))
+    endfor
+    call s:ShowLegacyScratch('Corporate-Safe-Project-Summary', l:lines + ['', 'q closes this report'])
+endfunction
+
+function! s:RecentProjects() abort
+    if empty(s:session_dir) || !exists('*json_decode')
+        echom 'Recent projects require session storage and Vim JSON support.'
+        return
+    endif
+    let l:rows = []
+    for l:file in globpath(escape(s:session_dir, ','), '*.vim', 0, 1)
+        " Read only the metadata comment, never execute sessions to build the list.
+        try
+            let l:tail = get(readfile(l:file, '', -1), 0, '')
+            if l:tail !~# '^" CorporateSafeRoot '
+                continue
+            endif
+            let l:root = json_decode(strpart(l:tail, strlen('" CorporateSafeRoot ')))
+            if type(l:root) == v:t_string && isdirectory(l:root)
+                call add(l:rows, {'root': l:root, 'label': l:root, 'time': getftime(l:file)})
+            endif
+        catch
+            continue
+        endtry
+    endfor
+    call sort(l:rows, {a,b -> b.time - a.time})
+    call s:ProjectList('Recent projects', l:rows)
+endfunction
+
+function! s:ProjectLocations(bookmarks) abort
+    let l:rows = []
+    let l:root = substitute(s:ProjectRoot(), '/$', '', '') . '/'
+    if a:bookmarks
+        let l:locations = []
+        for l:mark in split('ABCDEFGHIJKLMNOPQRSTUVWXYZ', '\zs')
+            let [l:buf, l:line, l:col, l:offset] = getpos("'" . l:mark)
+            if l:line > 0
+                call add(l:locations, {'bufnr': l:buf, 'lnum': l:line, 'col': l:col, 'mark': l:mark})
+            endif
+        endfor
+    else
+        let l:locations = reverse(getjumplist()[0])
+    endif
+    for l:item in l:locations
+        let l:name = bufname(l:item.bufnr)
+        if empty(l:name) || !empty(getbufvar(l:item.bufnr, '&buftype'))
+            continue
+        endif
+        let l:path = s:NormalizePath(l:name)
+        if stridx(l:path, l:root) != 0
+            continue
+        endif
+        let l:label = (a:bookmarks ? l:item.mark . '  ' : '') . strpart(l:path, strlen(l:root)) . ':' . l:item.lnum
+        call add(l:rows, {'path': l:path, 'lnum': l:item.lnum, 'label': l:label,
+                    \ 'col': l:item.col + (a:bookmarks ? 0 : 1)})
+    endfor
+    call s:ProjectList(a:bookmarks ? 'Project bookmarks (set with mA to mZ)' : 'Recent project jumps', l:rows)
+endfunction
+
+command! CorporateSafeFiles call <SID>ProjectFiles(<SID>ProjectRoot(), 0)
+command! CorporateSafeProjectSummary call <SID>ProjectFiles(<SID>ProjectRoot(), 1)
+command! CorporateSafeRecentProjects call <SID>RecentProjects()
+command! CorporateSafeBookmarks call <SID>ProjectLocations(1)
+command! CorporateSafeLocations call <SID>ProjectLocations(0)
