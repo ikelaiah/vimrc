@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-28
+
+- Profile setup now preserves command-line overrides. Replace any unconditional profile assignment copied from v2.5.0 with the get() example in docs/profiles.md.
+- Private startup warns about disabled crash recovery. Check actual storage options and warnings with Space Us.
+
 ## [2.5.0] - 2026-12-28
 
 - Choose a startup profile with `g:corporate_safe_profile`. Existing installations keep the default behaviour. Other choices are `large`, `private` and `terminal`.

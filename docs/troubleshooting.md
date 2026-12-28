@@ -47,3 +47,12 @@ Restart Vim without automatic restore, open the files you want, then use
 
 Session files are executable Vim scripts. Structural checks detect accidental
 damage only. Keep your session directory private and restore only trusted files.
+
+## A one-off private profile is ignored
+
+The v2.5.0 profile browser suggested an unconditional assignment. That line
+overrides a shell choice even after an upgrade. Replace it with the
+[permanent profile example](profiles.md#try-a-preset), keeping your preferred
+default. Restart in an empty directory and check the active profile with
+:CorporateSafeSettings before opening sensitive files. Private mode disables
+crash recovery and leaves existing files intact.

@@ -16,7 +16,7 @@ No internet connection is needed to edit files.
 From a new folder, download the pinned release if needed.
 
 ```bash
-curl -fLSs https://raw.githubusercontent.com/ikelaiah/vimrc/v2.5.0/.vimrc -o corporate-safe.vimrc
+curl -fLSs https://raw.githubusercontent.com/ikelaiah/vimrc/v2.5.1/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -45,7 +45,7 @@ To roll back, move the installed file to a free name with
 Use PowerShell in a new folder. Skip the download for an offline copy.
 
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/ikelaiah/vimrc/v2.5.0/.vimrc -OutFile corporate-safe.vimrc
+Invoke-WebRequest https://raw.githubusercontent.com/ikelaiah/vimrc/v2.5.1/.vimrc -OutFile corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 

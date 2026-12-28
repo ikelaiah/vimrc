@@ -20,6 +20,9 @@ vimrc. Using `get()` lets a one-off command line choice take precedence.
 let g:corporate_safe_profile = get(g:, 'corporate_safe_profile', 'large')
 ```
 
+If you copied a plain assignment from the v2.5.0 browser, replace it with
+the line above. A plain assignment overrides even a private startup request.
+
 Restart Vim. Storage, clipboard and session settings apply during startup.
 The profile browser previews setup instructions and never rewrites your
 vimrc. Remove the line and restart to return to the default. Keep a copy

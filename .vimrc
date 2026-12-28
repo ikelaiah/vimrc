@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.5.0'
+let g:corporate_safe_vim_version = '2.5.1'
 
 " Source: src/profiles.vim
 " Resolve startup settings before recovery directories, mappings and sessions.
@@ -46,7 +46,7 @@ endfunction
 function! s:SelectProfile() abort
     let l:name = get(g:, 'corporate_safe_profile', 'default')
     if type(l:name) != v:t_string || !has_key(s:profiles, l:name)
-        call s:ProfileWarning('Unknown profile. Using default settings. Check :CorporateSafeProfiles.')
+        call s:ProfileWarning('Unknown profile. Using default settings. Privacy is not guaranteed. Check :CorporateSafeProfiles.')
         let l:name = 'default'
     endif
     for [l:key, l:value] in items(s:profiles[l:name][1])
@@ -145,7 +145,7 @@ function! s:ProfileDetail(name) abort
     let l:lines = ['Startup profile   ' . a:name, l:profile[0], '', 'Try in a new shell session',
                 \ '  vim --cmd "let g:corporate_safe_profile=' . string(a:name) . '" .',
                 \ '', 'Or add before the settings in your installed vimrc and restart',
-                \ '  let g:corporate_safe_profile = ' . string(a:name), '', 'Preset values']
+                \ "  let g:corporate_safe_profile = get(g:, 'corporate_safe_profile', " . string(a:name) . ')', '', 'Preset values']
     for l:key in sort(keys(l:profile[1]))
         call add(l:lines, printf('  %-32s %s', l:key, string(l:profile[1][l:key])))
     endfor
@@ -159,9 +159,37 @@ function! s:ProfileDetail(name) abort
     call s:ShowLegacyScratch('Corporate-Safe-Profile-' . a:name, l:lines)
 endfunction
 
+function! s:PrivateWarning() abort
+    if s:active_profile !=# 'private'
+        return ''
+    endif
+    if &swapfile || &backup || &writebackup || &undofile || (exists('&viminfo') && !empty(&viminfo))
+                \ || (exists('&clipboard') && &clipboard =~# 'unnamed')
+                \ || !g:corporate_safe_no_local_state
+        return 'WARNING: Private profile protections changed. Check :CorporateSafeSettings'
+    endif
+    return ''
+endfunction
+
+function! s:PrivateNotice() abort
+    let l:warning = s:PrivateWarning()
+    echohl WarningMsg
+    echom empty(l:warning) ? 'PRIVATE: Crash recovery disabled. Save your work. Existing files remain.' : l:warning
+    echohl None
+endfunction
+
+augroup CorporateSafePrivacy
+    autocmd!
+    if s:active_profile ==# 'private'
+        autocmd VimEnter * call s:PrivateNotice()
+    endif
+augroup END
+
 function! s:SettingsReport() abort
     let l:lines = ['Active profile   ' . s:active_profile,
                 \ 'Explicit overrides: ' . (empty(s:profile_overrides) ? 'none' : join(sort(copy(s:profile_overrides)), ', ')),
+                \ 'Swap: ' . s:YesNo(&swapfile) . '   Backup: ' . s:YesNo(&backup) . '   Write backup: ' . s:YesNo(&writebackup),
+                \ 'Persistent undo: ' . s:YesNo(&undofile) . '   Viminfo: ' . s:VimInfoStatus(),
                 \ 'Mapping timeout (ms): ' . &timeoutlen,
                 \ 'Deep find: ' . s:YesNo(g:corporate_safe_deep_find),
                 \ 'Local state disabled: ' . s:YesNo(g:corporate_safe_no_local_state),
@@ -174,6 +202,9 @@ function! s:SettingsReport() abort
                 \ printf('Indent: %d   tabstop: %d   expandtab: %s', shiftwidth(), &tabstop, s:YesNo(&expandtab)),
                 \ 'Wrap: ' . s:YesNo(&wrap) . '   guide column: ' . (empty(&colorcolumn) ? 'off' : &colorcolumn),
                 \ '', 'Space Up previews profiles. q closes.']
+    if !empty(s:PrivateWarning())
+        call insert(l:lines, s:PrivateWarning(), 1)
+    endif
     call s:ShowLegacyScratch('Corporate-Safe-Settings', l:lines + s:profile_warnings)
 endfunction
 
