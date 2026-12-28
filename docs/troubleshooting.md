@@ -29,3 +29,9 @@ for unsaved edits. Review the recovered text before writing. Reopen the project
 to load the last completed session, or use `Space sr` after closing terminals.
 A crash can leave a .pending file in the session directory. Vim ignores it.
 Session layouts and swap recovery both require writable storage.
+
+## Terminal and display issues
+
+Read the Recommendations section of `:CorporateSafeHealth` to check storage,
+netrw, SSH, Git and clipboard availability. See [platform support](portability.md)
+for RGB overrides, display detection and network drive checks.

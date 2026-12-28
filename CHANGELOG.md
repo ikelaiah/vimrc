@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-28
+
+- Test Vim 8.2 and 9.1, macOS, Git Bash and native Windows in the portability workflow.
+- Detect terminal RGB and likely clipboard access. Override RGB with `g:corporate_safe_truecolor`.
+- Add SSH and storage recommendations to `:CorporateSafeHealth`.
+- Preserve Windows drive roots and UNC prefixes. Exercise mapped paths and simulated remote terminal environments.
+
 ## [1.7.1] - 2026-12-28
 
 - Preserve the last completed session during saves and report unwritable storage. Manual restore leaves active terminals alone.

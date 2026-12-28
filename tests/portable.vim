@@ -1,0 +1,53 @@
+" Isolated HOME and working tree are supplied by the workflow.
+set nomore
+call assert_equal('1.8.0', g:corporate_safe_vim_version)
+call assert_equal('utf-8', &encoding)
+call assert_equal(0, &modeline)
+if $CS_PLATFORM ==# 'native'
+    call assert_true(has('win32'))
+    call assert_match('vimfiles', &directory)
+    call assert_match('^\a:', getcwd())
+elseif $CS_PLATFORM ==# 'git-bash'
+    call assert_false(has('win32'))
+    call assert_match('\.vim/swap', &directory)
+endif
+if $CS_VERSION !=# ''
+    call assert_equal(str2nr($CS_VERSION), v:version)
+endif
+if exists('&termguicolors')
+    call assert_equal($COLORTERM ==# 'truecolor', &termguicolors)
+endif
+call assert_equal(!empty(maparg(' y', 'n')), !empty(maparg(' p', 'n')))
+if !has('clipboard')
+    call assert_equal('', maparg(' y', 'n'))
+endif
+" Check UNC and drive formatting without contacting a server.
+let sid = matchstr(maparg(' ss', 'n'), '<SNR>\d\+_')
+call assert_equal('//server/share/Team Files', call(sid . 'SlashPath', ['\\server\share\Team Files\']))
+call assert_equal('D:/', call(sid . 'SlashPath', ['D:\']))
+call assert_equal('D:/Work Space', call(sid . 'SlashPath', ['D:\Work Space\']))
+let file = 'Résumé 日本.py'
+call writefile(['def lookup():', '    return 1', 'lookup()'], file)
+execute 'edit ' . fnameescape(file)
+CorporateSafeOutline
+call assert_equal(1, len(getqflist()))
+cclose
+call feedkeys(' ss', 'xt')
+call assert_true(filereadable(v:this_session))
+call feedkeys(' ss', 'xt')
+call assert_true(filereadable(v:this_session))
+bwipeout!
+call feedkeys(' sr', 'xt')
+call assert_equal(file, expand('%:t'))
+CorporateSafeHealth
+call assert_match('Recommendations', join(getline(1,'$')))
+call assert_match('SSH session: yes', join(getline(1,'$')))
+call assert_match('Clipboard access:', join(getline(1,'$')))
+call feedkeys('q', 'xt')
+call feedkeys(' sd', 'xt')
+if !empty(v:errors)
+    call writefile(v:errors, 'errors.txt')
+    cquit
+endif
+call writefile(['passed'], 'result.txt')
+qa!

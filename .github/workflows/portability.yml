@@ -1,0 +1,74 @@
+name: Vim portability
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux-8.2
+            version: '802'
+          - os: ubuntu-24.04
+            platform: linux-9.1
+            version: '901'
+          - os: macos-latest
+            platform: macos
+          - os: windows-latest
+            platform: git-bash
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check bundled Vim with restricted and RGB terminal settings
+        shell: bash
+        env:
+          CS_PLATFORM: ${{ matrix.platform }}
+          CS_VERSION: ${{ matrix.version }}
+        run: |
+          if [[ "$CS_PLATFORM" == "git-bash" ]]; then
+            export PATH="/usr/bin:$PATH"
+          fi
+          bash tests/portable.sh
+
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native Vim
+        run: choco install vim -y --no-progress
+      - name: Exercise a mapped drive and Windows home with spaces
+        shell: pwsh
+        run: |
+          $vim = Get-ChildItem "$env:ProgramFiles\Vim" -Filter vim.exe -Recurse | Select-Object -First 1
+          if (!$vim) { throw "Native Vim unavailable" }
+          & $vim.FullName --version
+          $env:CS_PLATFORM = "native"
+          $env:SSH_CONNECTION = "192.0.2.1 22 192.0.2.2 22"
+          $env:HOME = "$env:RUNNER_TEMP\Vim Home"
+          $tree = "$env:RUNNER_TEMP\Vim Projects"
+          New-Item -Type Directory -Path $env:HOME, "$tree\Work Space" -Force
+          subst V: "$tree"
+          if ($LASTEXITCODE) { throw "Unable to map drive" }
+          try {
+            Push-Location 'V:\Work Space'
+            foreach ($term in @("unknown", "truecolor")) {
+              $env:COLORTERM = $term
+              & $vim.FullName -Nu "$env:GITHUB_WORKSPACE\.vimrc" -i NONE -es -V1 -S "$env:GITHUB_WORKSPACE\tests\portable.vim"
+              if ($LASTEXITCODE -ne 0 -or !(Test-Path result.txt)) {
+                Get-Content errors.txt -ErrorAction SilentlyContinue
+                throw "Windows Vim checks failed"
+              }
+              Move-Item result.txt "$term.txt"
+            }
+          } finally {
+            Pop-Location
+            subst V: /D
+          }
