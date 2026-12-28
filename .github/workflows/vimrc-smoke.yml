@@ -412,6 +412,9 @@ jobs:
       - name: Check preview, selection, undo and replacement safeguards
         run: python3 tests/replacement.py
 
+      - name: Verify symbol detection, previews and cache limits
+        run: bash tests/symbols.sh
+
       - name: Check literal searches, contextual results and history
         run: |
           root=$PWD
