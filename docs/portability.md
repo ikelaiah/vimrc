@@ -7,7 +7,7 @@ Use the Vim executable that will actually run your configuration. Check
 | --- | --- |
 | Ubuntu 22.04 | Vim 8.2 |
 | Ubuntu 24.04 | Vim 9.1 |
-| macOS 15 (Intel) | Apple's bundled Vim |
+| macOS 15 (Intel, ARM on rerun) | Apple's bundled Vim |
 | Windows Git Bash | MSYS Vim under /usr/bin |
 | Native Windows | Windows console Vim on a substituted drive |
 

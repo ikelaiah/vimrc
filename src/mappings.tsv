@@ -16,6 +16,9 @@
 ?	nnoremap <leader>I? :call <SID>ShowHelp('I')<CR>	Code investigation
 
 ## I Code investigation
+I	nnoremap <leader>Ih :CorporateSafeInvestigationHistory<CR>	Open investigation history
+I	nnoremap <leader>Ib :CorporateSafeInvestigationBack<CR>	Previous investigation
+I	nnoremap <leader>In :CorporateSafeInvestigationNext<CR>	Next investigation
 I	nnoremap <leader>Ia :CorporateSafeImpact<CR>	Review change impact
 I	nnoremap <leader>Ic :CorporateSafeHierarchy<CR>	Explore call hierarchy
 I	nnoremap <leader>Ii :CorporateSafeIncoming<CR>	Find incoming calls

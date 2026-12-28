@@ -14,9 +14,13 @@ function! s:RelatedTests(files, path, hits) abort
     return l:rows
 endfunction
 
-function! s:ImpactTitle(name, evidence) abort
+function! s:ImpactTitle(name, evidence, path) abort
     let l:files = {}
+    let l:outside = 0
     for l:row in a:evidence.references
+        if fnamemodify(l:row.path, ':p:h') !=# fnamemodify(a:path, ':p:h')
+            let l:outside = 1
+        endif
         let l:files[l:row.path] = get(l:files, l:row.path, 0) + 1
     endfor
     let l:top = sort(keys(l:files), {a,b -> l:files[b] - l:files[a]})[:2]
@@ -26,6 +30,7 @@ function! s:ImpactTitle(name, evidence) abort
     return printf('%s: %d defs%s  %d refs in %d files  %d calls  %d tests  %s',
                 \ a:name, l:defs, l:defs > 1 ? ' (ambiguous)' : '', len(a:evidence.references),
                 \ len(l:files), len(a:evidence.incoming), l:tests, join(l:leaders, ', '))
+                \ . (l:outside ? ' [other directories]' : '')
 endfunction
 
 function! s:ImpactSection(section) abort
@@ -43,7 +48,7 @@ function! s:Investigate(mode, symbol, path, trail) abort
     let l:e.tests = s:RelatedTests(l:data.files, a:path, l:e.tests)
     let l:title = a:mode . '   ' . a:symbol
     if a:mode ==# 'impact'
-        let l:title = s:ImpactTitle(a:symbol, l:e)
+        let l:title = s:ImpactTitle(a:symbol, l:e, a:path)
         let l:rows = l:e.definitions + l:e.incoming + l:e.references + l:e.tests
     elseif a:mode ==# 'calls'
         let l:rows = l:e.definitions + l:e.incoming + l:e.outgoing
@@ -54,6 +59,7 @@ function! s:Investigate(mode, symbol, path, trail) abort
     if empty(l:rows)
         return
     endif
+    call s:RememberInvestigation(a:mode, a:symbol, a:path)
     let b:analysis_path = a:path
     let b:call_trail = empty(a:trail) ? [a:symbol] : a:trail
     if a:mode ==# 'impact'

@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.3.1'
+let g:corporate_safe_vim_version = '2.4.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -1071,7 +1071,9 @@ function! s:OpenProjectRow(...) abort
             echom 'Original window closed'
             return
         endif
-        if has_key(l:row, 'query')
+        if has_key(l:row, 'investigation')
+            call s:Revisit(l:row.investigation)
+        elseif has_key(l:row, 'query')
             call s:RunQuery(l:row.query, a:0 && a:1 ==# 'edit')
         elseif has_key(l:row, 'buffer')
             if buflisted(l:row.buffer)
@@ -1635,6 +1637,10 @@ function! s:Palette(dashboard) abort
                     \ ['Find outgoing calls', 'CorporateSafeOutgoingPicker'],
                     \ ['Inspect file dependencies', 'CorporateSafeDependencies'],
                     \ ['Find related tests', 'CorporateSafeTests'],
+                    \ ['Open investigation history', 'CorporateSafeInvestigationHistory'],
+                    \ ['Previous investigation', 'CorporateSafeInvestigationBack'],
+                    \ ['Next investigation', 'CorporateSafeInvestigationNext'],
+                    \ ['Clear investigation history', 'CorporateSafeClearInvestigations'],
                     \ ['Explore project symbols', 'CorporateSafeSymbols'],
                     \ ['Browse current outline', 'CorporateSafeOutlinePicker'],
                     \ ['Refresh symbol index', 'CorporateSafeRefreshSymbols'],
@@ -2637,7 +2643,9 @@ function! s:AnalysisLines(path) abort
 endfunction
 
 function! s:SourceRow(path, line, number, name, kind) abort
-    let l:col = max([0, stridx(a:line, a:name)]) + 1
+    " A short name like f must not select the f in def or function.
+    let l:start = a:name =~# '^\k\+$' ? match(a:line, '\C\V\<' . escape(a:name, '\') . '\>') : -1
+    let l:col = max([0, l:start < 0 ? stridx(a:line, a:name) : l:start]) + 1
     return {'path': a:path, 'lnum': a:number, 'col': l:col, 'source_text': a:line,
                 \ 'width': max([1, strlen(a:name)]), 'symbol': a:name, 'kind': a:kind,
                 \ 'label': printf('[%s] %s  %s:%d', a:kind, a:name, fnamemodify(a:path, ':.'), a:number)}
@@ -2735,7 +2743,7 @@ function! s:Evidence(data, symbol) abort
     let l:out = {'definitions': [], 'references': [], 'incoming': [], 'outgoing': [], 'tests': [], 'limited': a:data.limited}
     let l:defs = {}
     for l:row in a:data.rows
-        let l:defs[l:row.path . ':' . l:row.lnum] = l:row.symbol
+        let l:defs[l:row.path . ':' . l:row.lnum] = l:row
         if l:row.symbol ==# a:symbol
             call add(l:out.definitions, l:row)
         endif
@@ -2753,7 +2761,8 @@ function! s:Evidence(data, symbol) abort
             if strlen(l:text) > 4096 || l:text =~# '^\s*$' || s:LegacyIsCommentLine(l:text)
                 continue
             endif
-            let l:decl = get(l:defs, l:path . ':' . l:n, '')
+            let l:definition = get(l:defs, l:path . ':' . l:n, {})
+            let l:decl = get(l:definition, 'symbol', '')
             if !empty(l:decl)
                 let l:owner = l:decl
                 let l:indent = match(l:text, '\S')
@@ -2776,7 +2785,7 @@ function! s:Evidence(data, symbol) abort
             if l:owner ==# a:symbol || l:text =~# l:pattern
                 for l:call in s:LegacyCallCandidatesFromLine(l:text, l:n)
                     let l:name = substitute(l:call.name, '^.*\.', '', '')
-                    if !empty(l:decl) && l:name ==# l:decl && l:call.col == match(l:text, '\V' . escape(l:name, '\')) + 1
+                    if !empty(l:decl) && l:name ==# l:decl && l:call.col == l:definition.col
                         continue
                     endif
                     if l:name !=# a:symbol && l:owner !=# a:symbol
@@ -2855,9 +2864,13 @@ function! s:RelatedTests(files, path, hits) abort
     return l:rows
 endfunction
 
-function! s:ImpactTitle(name, evidence) abort
+function! s:ImpactTitle(name, evidence, path) abort
     let l:files = {}
+    let l:outside = 0
     for l:row in a:evidence.references
+        if fnamemodify(l:row.path, ':p:h') !=# fnamemodify(a:path, ':p:h')
+            let l:outside = 1
+        endif
         let l:files[l:row.path] = get(l:files, l:row.path, 0) + 1
     endfor
     let l:top = sort(keys(l:files), {a,b -> l:files[b] - l:files[a]})[:2]
@@ -2867,6 +2880,7 @@ function! s:ImpactTitle(name, evidence) abort
     return printf('%s: %d defs%s  %d refs in %d files  %d calls  %d tests  %s',
                 \ a:name, l:defs, l:defs > 1 ? ' (ambiguous)' : '', len(a:evidence.references),
                 \ len(l:files), len(a:evidence.incoming), l:tests, join(l:leaders, ', '))
+                \ . (l:outside ? ' [other directories]' : '')
 endfunction
 
 function! s:ImpactSection(section) abort
@@ -2884,7 +2898,7 @@ function! s:Investigate(mode, symbol, path, trail) abort
     let l:e.tests = s:RelatedTests(l:data.files, a:path, l:e.tests)
     let l:title = a:mode . '   ' . a:symbol
     if a:mode ==# 'impact'
-        let l:title = s:ImpactTitle(a:symbol, l:e)
+        let l:title = s:ImpactTitle(a:symbol, l:e, a:path)
         let l:rows = l:e.definitions + l:e.incoming + l:e.references + l:e.tests
     elseif a:mode ==# 'calls'
         let l:rows = l:e.definitions + l:e.incoming + l:e.outgoing
@@ -2895,6 +2909,7 @@ function! s:Investigate(mode, symbol, path, trail) abort
     if empty(l:rows)
         return
     endif
+    call s:RememberInvestigation(a:mode, a:symbol, a:path)
     let b:analysis_path = a:path
     let b:call_trail = empty(a:trail) ? [a:symbol] : a:trail
     if a:mode ==# 'impact'
@@ -3014,9 +3029,95 @@ function! s:Dependencies(path) abort
         endif
     endfor
     call s:ProjectList(s:IndexTitle('Dependencies  ' . fnamemodify(a:path, ':t'), {'limited':l:partial}), l:rows)
+    if !empty(l:rows)
+        call s:RememberInvestigation('dependencies', '', a:path)
+    endif
 endfunction
 
 command! CorporateSafeDependencies call <SID>Dependencies(expand('%:p'))
+
+" Source: src/investigation.vim
+" Keep navigation metadata only. Rebuild the evidence when revisiting it.
+let s:investigations = []
+let s:investigation_position = -1
+let s:revisiting = 0
+
+function! s:ClearInvestigations() abort
+    let s:investigations = []
+    let s:investigation_position = -1
+endfunction
+
+function! s:RememberInvestigation(mode, name, path) abort
+    let b:investigation_view = 1
+    let l:limit = get(g:, 'corporate_safe_investigation_history_limit', 20)
+    if l:limit <= 0
+        call s:ClearInvestigations()
+        return
+    endif
+    let l:item = {'mode': a:mode, 'name': a:name, 'path': a:path}
+    if s:revisiting || (!empty(s:investigations) && s:investigations[s:investigation_position] ==# l:item)
+        return
+    endif
+    if s:investigation_position + 1 < len(s:investigations)
+        call remove(s:investigations, s:investigation_position + 1, -1)
+    endif
+    call add(s:investigations, l:item)
+    if len(s:investigations) > l:limit
+        call remove(s:investigations, 0, len(s:investigations) - l:limit - 1)
+    endif
+    let s:investigation_position = len(s:investigations) - 1
+endfunction
+
+function! s:LeaveInvestigation() abort
+    if get(b:, 'investigation_view', 0) && winnr('$') > 1
+        let l:origin = b:picker_origin
+        call s:HidePreview()
+        close
+        call win_gotoid(l:origin)
+    endif
+endfunction
+
+function! s:Revisit(index) abort
+    if a:index < 0 || a:index >= len(s:investigations)
+        echo 'No further investigation history'
+        return
+    endif
+    let l:item = s:investigations[a:index]
+    call s:LeaveInvestigation()
+    let s:revisiting = 1
+    try
+        let s:investigation_position = a:index
+        if l:item.mode ==# 'dependencies'
+            call s:Dependencies(l:item.path)
+        else
+            call s:Investigate(l:item.mode, l:item.name, l:item.path, [])
+        endif
+    finally
+        let s:revisiting = 0
+    endtry
+endfunction
+
+function! s:InvestigationHistory() abort
+    if empty(s:investigations)
+        echo 'No recent investigations'
+        return
+    endif
+    call s:LeaveInvestigation()
+    let l:rows = []
+    for l:i in reverse(range(len(s:investigations)))
+        let l:item = s:investigations[l:i]
+        let l:label = printf('%s [%s] %s  %s', l:i == s:investigation_position ? '>' : ' ',
+                    \ l:item.mode, l:item.name, fnamemodify(l:item.path, ':.'))
+        call add(l:rows, {'label': l:label, 'investigation': l:i})
+    endfor
+    call s:ProjectList('Investigation history', l:rows)
+    let b:investigation_view = 1
+endfunction
+
+command! CorporateSafeInvestigationHistory call <SID>InvestigationHistory()
+command! CorporateSafeInvestigationBack call <SID>Revisit(s:investigation_position - 1)
+command! CorporateSafeInvestigationNext call <SID>Revisit(s:investigation_position + 1)
+command! CorporateSafeClearInvestigations call <SID>ClearInvestigations()
 
 " Source: src/git.vim
 " ----------------------------------------------------------
@@ -3852,6 +3953,14 @@ function! s:ShowHealth() abort
         \ '  Cached picker files: ' . len(get(s:picker_cache, 'rows', [])),
         \ '  Picker cache lifetime (seconds): ' . get(g:, 'corporate_safe_picker_cache_seconds', 30),
         \ '  Favourites storage: ' . (empty(s:PinStore()) || empty(get(get(s:pins, s:ProjectRoot(), {}), 'file', 'available')) ? 'memory only' : 'configured'),
+        \ '  Indexed files / symbols: ' . len(get(s:index, 'files', [])) . ' / ' . len(get(s:index, 'rows', [])),
+        \ '  Analysis limits (files / symbols / bytes per file): ' . get(g:, 'corporate_safe_symbol_file_limit', 2000)
+        \     . ' / ' . get(g:, 'corporate_safe_symbol_limit', 5000) . ' / ' . get(g:, 'corporate_safe_analysis_max_bytes', 1048576),
+        \ '  Symbol cache lifetime (seconds): ' . get(g:, 'corporate_safe_symbol_cache_seconds', 60),
+        \ '  Index partial: ' . s:YesNo(get(s:index, 'limited', 0)),
+        \ '  Analysis glob: ' . get(g:, 'corporate_safe_analysis_glob', '**/*'),
+        \ '  Investigation history entries: ' . len(s:investigations),
+        \ '  Call depth: ' . get(g:, 'corporate_safe_call_depth', 2),
         \ '  Mapping timeout (ms): ' . &timeoutlen,
         \ '  Last session save: ' . s:last_session_save_status,
         \ '  Last session restore: ' . s:last_session_restore_status,
@@ -3931,6 +4040,9 @@ nnoremap <leader>t? :call <SID>ShowHelp('t')<CR>
 nnoremap <leader>s? :call <SID>ShowHelp('s')<CR>
 nnoremap <leader>r? :call <SID>ShowHelp('r')<CR>
 nnoremap <leader>I? :call <SID>ShowHelp('I')<CR>
+nnoremap <leader>Ih :CorporateSafeInvestigationHistory<CR>
+nnoremap <leader>Ib :CorporateSafeInvestigationBack<CR>
+nnoremap <leader>In :CorporateSafeInvestigationNext<CR>
 nnoremap <leader>Ia :CorporateSafeImpact<CR>
 nnoremap <leader>Ic :CorporateSafeHierarchy<CR>
 nnoremap <leader>Ii :CorporateSafeIncoming<CR>
@@ -4070,6 +4182,9 @@ let s:help_pages['?'] = [
         \ ]
 let s:help_pages['I'] = [
         \ 'Code investigation',
+        \ '  <Space>Ih        Open investigation history',
+        \ '  <Space>Ib        Previous investigation',
+        \ '  <Space>In        Next investigation',
         \ '  <Space>Ia        Review change impact',
         \ '  <Space>Ic        Explore call hierarchy',
         \ '  <Space>Ii        Find incoming calls',

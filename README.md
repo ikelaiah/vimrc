@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.3.1-informational)
+![Version](https://img.shields.io/badge/version-2.4.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -25,8 +25,8 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.3.1/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.3.1).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.4.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.4.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 Moving from v1.9? [Follow the upgrade guide](docs/migration.md).
@@ -46,7 +46,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.3.1/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.4.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -117,6 +117,23 @@ Set bookmarks with m then A through Z. Use `Space fm` to revisit them and
 
 ## Investigate unfamiliar code
 
+Before changing a function, put the cursor on its name and press
+`Space Ia`. Review likely definitions, callers, references and related
+tests. Use `p` to preview evidence or Enter to open the source.
+
+| Shortcut | Action |
+| --- | --- |
+| `Space Is` / `Space Io` | Browse project symbols or this file's outline |
+| `Space Ic` | Follow possible calls with `l` and go back with `b` |
+| `Space Id` | Inspect local, reverse and unresolved dependencies |
+| `Space It` | Find possible tests |
+| `Space Ih` | Reopen an investigation |
+
+The project index reads saved files on demand. Press `Space Iu` to
+refresh it after external edits. [Investigation guide](docs/investigation.md)
+
+### Quickfix and legacy navigation
+
 Inside a function, `Space fA` shows its likely definitions, calls, outgoing
 dependencies and files involved. Use `Space fD` to compare possible duplicate
 definitions or `Space fR` for a count of mentions per file.
@@ -167,6 +184,7 @@ filter by key or description. Enter jumps to the matching help entry.
 | Shortcut | Topics |
 | --- | --- |
 | `Space P?` | Project navigation and bookmarks |
+| `Space I?` | Symbols, impact and investigation history |
 | `Space f?` | Files and code investigation |
 | `Space G?` | Optional Git commands |
 | `Space b?` | Buffers and windows |

@@ -12,7 +12,9 @@ function! s:OpenProjectRow(...) abort
             echom 'Original window closed'
             return
         endif
-        if has_key(l:row, 'query')
+        if has_key(l:row, 'investigation')
+            call s:Revisit(l:row.investigation)
+        elseif has_key(l:row, 'query')
             call s:RunQuery(l:row.query, a:0 && a:1 ==# 'edit')
         elseif has_key(l:row, 'buffer')
             if buflisted(l:row.buffer)

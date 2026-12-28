@@ -42,6 +42,21 @@ let sid = matchstr(maparg(' ss', 'n'), '<SNR>\d\+_')
 for [ext, text, expected] in [['ts', 'import total from "./bill"', './bill'], ['js', "const x = require('m')", 'm'], ['java','import com.example.Bill;', 'com.example.Bill'], ['php', "require_once 'rates.php';", 'rates.php'], ['php','use App\Bill;', 'App\Bill'], ['sql','SELECT * FROM dbo.Bills', 'dbo.Bills']]
     call assert_equal(expected, call(sid . 'ImportName', [text, ext]), text)
 endfor
+call feedkeys(' Ib', 'xt')
+call assert_match('Dependencies', getline(1))
+call feedkeys(' In', 'xt')
+call assert_match('tests', getline(1))
+call feedkeys(" Ihj\<CR>", 'xt')
+call assert_match('Dependencies', getline(1))
+call feedkeys('q', 'xt')
+CorporateSafeClearInvestigations
+let g:corporate_safe_investigation_history_limit = 1
+call feedkeys(' Iaq Idq Ih', 'xt')
+call assert_equal(1, len(b:project_rows))
+call feedkeys('q', 'xt')
+CorporateSafeClearInvestigations
+CorporateSafeInvestigationHistory
+call assert_equal(1, winnr('$'))
 if !empty(v:errors)
     for err in v:errors
         echom err
