@@ -7,7 +7,7 @@ import tempfile
 config = Path('.vimrc').resolve()
 
 
-def check(settings, assertions, private=False):
+def check(settings, assertions, private=False, installed=False):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         home = root / 'Vim Home'
@@ -32,12 +32,16 @@ endif
 call writefile(['passed'], '../ok')
 qa!
 """)
-        subprocess.run(['vim', '--cmd', settings, '-Nu', config, '-es', '-V1', '-S', script],
+        startup = config
+        if installed:
+            startup = home / ".vimrc"
+            startup.write_text("let g:corporate_safe_profile = get(g:, 'corporate_safe_profile', 'large')\n" + config.read_text())
+        subprocess.run(['vim', '--cmd', settings, '-Nu', startup, '-es', '-V1', '-S', script],
                        cwd=project, env=dict(os.environ, HOME=str(home), COLORTERM='truecolor'),
                        stdin=subprocess.DEVNULL, check=True, timeout=20)
         assert (root / 'ok').read_text().strip() == 'passed'
         if private:
-            assert not list(home.rglob('*')), list(home.rglob('*'))
+            assert set(home.rglob('*')) == ({startup} if installed else set()), list(home.rglob('*'))
             assert sorted(p.name for p in project.iterdir()) == ['.vimrc', 'sample.py']
 
 
@@ -97,4 +101,25 @@ call assert_equal(2, &shiftwidth)
 call assert_false(exists('g:injected'))
 edit Makefile
 call assert_false(&expandtab)
+""")
+check("let g:corporate_safe_profile='private'", r"""
+call assert_false(&swapfile || &undofile || &backup || &writebackup)
+call assert_equal('', &viminfo)
+call feedkeys(" Upflarge\<CR>\<CR>", 'xt')
+call assert_true(index(getline(1,'$'), "  let g:corporate_safe_profile = get(g:, 'corporate_safe_profile', 'large')") >= 0)
+call feedkeys('q Us', 'xt')
+call assert_equal('Active profile   private', getline(1))
+call feedkeys('q', 'xt')
+set backup
+CorporateSafeSettings
+call assert_match('WARNING: Private', getline(2))
+set nobackup
+""", private=True, installed=True)
+check("let g:corporate_safe_filetypes={'python':{'indent':3},'bad':[]}", r"""
+split other.js
+call assert_equal(2, &shiftwidth)
+close
+call assert_equal(3, &shiftwidth)
+CorporateSafeSettings
+call assert_match('invalid filetype preference', join(getline(1,'$')))
 """)
