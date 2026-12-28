@@ -43,7 +43,7 @@ call feedkeys(' ss', 'xt')
     qualified = original.replace(b'let SessionLoad', b'let g:SessionLoad')
     session.write_bytes(b'" setup\n' + qualified)
     vim("call feedkeys(' sr', 'xt')\ncall assert_equal('a -> b ü.txt', expand('%:t'))")
-    for broken in [b'', b'let SessionLoad = 1\nlet g:partial_layout = 1\n',
+    for broken in [b'', b'let v:this_session = "test"\nlet g:partial_layout = 1\n',
                    original.split(b'" CorporateSafeRoot')[0] + b'" CorporateSafeRoot "wrong"\n',
                    original.replace(b'unlet SessionLoad', b'throw "broken layout"\nunlet SessionLoad')]:
         session.write_bytes(broken)

@@ -297,9 +297,10 @@ function! s:RestoreCurrentSession(show_messages) abort
     try
         " A truncated :mksession can otherwise execute a partial layout silently.
         let l:lines = readfile(l:session_file)
-        " Vim versions can qualify global names or emit setup lines first.
-        let l:start = match(l:lines, '^\s*let\s\+\%(g:\)\=SessionLoad\s*=')
-        if l:start < 0 || match(l:lines, '^\s*unlet!\=\s\+\%(g:\)\=SessionLoad\s*$', l:start + 1) < 0
+        " SessionLoad bookkeeping varies between Vim releases. Check the
+        " session assignment and completion marker emitted by :mksession.
+        let l:start = match(l:lines, '^\s*let\s\+v:this_session\s*=')
+        if l:start < 0 || match(l:lines, '^" vim: set ft=vim :\s*$', l:start + 1) < 0
             throw 'Incomplete Vim session'
         endif
         if l:lines[-1] =~# '^" CorporateSafeRoot ' && exists('*json_decode')
