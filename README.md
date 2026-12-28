@@ -5,9 +5,9 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.0.0-informational)
+![Version](https://img.shields.io/badge/version-2.0.1-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
-[![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
+[![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
 ![Plugins](https://img.shields.io/badge/plugins-none-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-success)
@@ -25,8 +25,8 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.0.0/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.0.0).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.0.1/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.0.1).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 Moving from v1.9? [Follow the upgrade guide](docs/migration.md).
@@ -46,7 +46,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.0.0/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.0.1/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -173,6 +173,7 @@ certification or workplace approval.
 - [Installation, offline setup and rollback](docs/installation.md)
 - [Getting started](docs/getting-started.md)
 - [Keyboard reference](docs/keyboard.md) and [shortcut workflows](docs/shortcuts.md)
+- [Maintenance review and benchmarks](docs/audit.md)
 - [Migration](docs/migration.md) and [compatibility policy](docs/portability.md#compatibility-policy)
 - [Build and release guide](docs/development.md)
 - [Configuration and large repositories](docs/configuration.md)

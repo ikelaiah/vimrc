@@ -6,7 +6,7 @@ set sessionoptions=buffers,curdir,folds,tabpages,winsize,winpos
 
 let s:auto_session_root = ''
 let s:startup_root = ''
-let s:deleted_session = ''
+let s:paused_session = ''
 let s:last_session_save_status = 'not saved yet'
 let s:last_session_restore_status = 'not restored yet'
 
@@ -245,10 +245,19 @@ function! s:SaveCurrentSession(force_for_exit) abort
     " Keep the last complete layout until its replacement is ready.
     let l:previous = v:this_session
     let l:pending = l:session_file . '.' . getpid() . '.pending'
+    if !empty(getftype(l:pending))
+        let s:last_session_save_status = 'pending file already exists: ' . l:pending
+        echom 'Session not saved. Check ' . l:pending
+        return
+    endif
     try
-        execute 'mksession! ' . fnameescape(l:pending)
+        execute 'mksession ' . fnameescape(l:pending)
+        let l:footer = ['" CorporateSafeComplete']
         if exists('*json_encode')
-            call writefile(['" CorporateSafeRoot ' . json_encode(s:CurrentSessionRoot())], l:pending, 'a')
+            call add(l:footer, '" CorporateSafeRoot ' . json_encode(s:CurrentSessionRoot()))
+        endif
+        if writefile(l:footer, l:pending, 'a') != 0
+            throw 'Cannot finish session'
         endif
         if rename(l:pending, l:session_file) != 0
             throw 'Cannot replace ' . l:session_file
@@ -263,7 +272,7 @@ function! s:SaveCurrentSession(force_for_exit) abort
         return
     endtry
     let v:this_session = l:session_file
-    let s:deleted_session = ''
+    let s:paused_session = ''
     let s:last_session_save_status = 'saved: ' . fnamemodify(l:session_file, ':~')
     if !a:force_for_exit
         echom 'Session saved: ' . fnamemodify(s:CurrentSessionRoot(), ':~')
@@ -288,15 +297,33 @@ function! s:RestoreCurrentSession(show_messages) abort
         let s:last_session_restore_status = 'skipped: terminal buffers open'
         return
     endif
+    let l:previous = v:this_session
     try
+        " A truncated :mksession can otherwise execute a partial layout silently.
+        let l:lines = readfile(l:session_file)
+        " Older files end with project metadata or Vim's own modeline.
+        " Vim's generated Ex commands differ between versions and platforms.
+        let l:end = get(l:lines, -1, '')
+        if len(l:lines) < 3 || l:end !~# '^" \%(CorporateSafeRoot \|CorporateSafeComplete$\|vim: set ft=vim :\s*$\)'
+            throw 'Incomplete Vim session'
+        endif
+        if l:lines[-1] =~# '^" CorporateSafeRoot ' && exists('*json_decode')
+            let l:root = json_decode(strpart(l:lines[-1], strlen('" CorporateSafeRoot ')))
+            if type(l:root) != v:t_string || l:root !=# s:CurrentSessionRoot()
+                throw 'Session root mismatch'
+            endif
+        endif
         execute 'source ' . fnameescape(l:session_file)
     catch
-        echohl ErrorMsg
-        echom 'Session restore failed: ' . v:exception
+        let s:paused_session = l:session_file
+        let v:this_session = l:previous
+        echohl WarningMsg
+        echom 'Session restore failed: ' . v:exception . '. Auto-save paused. Inspect the file before Space ss.'
         echohl None
         let s:last_session_restore_status = 'failed: ' . v:exception
         return
     endtry
+    let s:paused_session = ''
     call s:CleanMissingBuffers()
     let v:this_session = l:session_file
     let s:last_session_restore_status = 'restored: ' . fnamemodify(l:session_file, ':~')
@@ -315,7 +342,7 @@ function! s:DeleteCurrentSession() abort
         return
     endif
     if delete(l:session_file) == 0
-        let s:deleted_session = l:session_file
+        let s:paused_session = l:session_file
         let s:last_session_save_status = 'deleted, auto-save paused until manual save'
         echom 'Session deleted (Space ss resumes saving): ' . fnamemodify(s:CurrentSessionRoot(), ':~')
         return
@@ -340,7 +367,7 @@ function! s:MaybeSaveAutoSession() abort
     if empty(s:auto_session_root)
         let s:auto_session_root = s:SessionRootFromStartup()
     endif
-    if empty(s:deleted_session) || s:deleted_session !=# s:CurrentSessionFile()
+    if empty(s:paused_session) || s:paused_session !=# s:CurrentSessionFile()
         call s:SaveCurrentSession(1)
     endif
 endfunction

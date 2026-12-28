@@ -41,6 +41,7 @@ function! s:ProjectFiles(root, summary) abort
     let l:types = {}
     let l:glob = get(g:, 'corporate_safe_picker_glob', '**/*')
     if empty(l:glob) || l:glob =~# '[`|[:cntrl:]]'
+                \ || l:glob =~# '^\%([~/\\]\|\a:\)' || l:glob =~# '\%(^\|[/\\]\)\.\.\%($\|[/\\]\)'
         echom 'Choose a relative file glob such as src/**/*.py'
         return
     endif

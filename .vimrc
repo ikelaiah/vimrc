@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.0.0'
+let g:corporate_safe_vim_version = '2.0.1'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -445,9 +445,9 @@ endif
 " Project search (pure Vim)
 " ----------------------------------------------------------
 function! s:SearchGlobSafe(glob) abort
-    if a:glob =~# '[|[:cntrl:]]'
+    if a:glob =~# '[`|[:cntrl:]]'
         echohl ErrorMsg
-        echom 'Unsafe file glob. Avoid command separators and control characters.'
+        echom 'Unsafe file glob. Avoid backticks, command separators and control characters.'
         echohl None
         return 0
     endif
@@ -659,6 +659,7 @@ function! s:ProjectFiles(root, summary) abort
     let l:types = {}
     let l:glob = get(g:, 'corporate_safe_picker_glob', '**/*')
     if empty(l:glob) || l:glob =~# '[`|[:cntrl:]]'
+                \ || l:glob =~# '^\%([~/\\]\|\a:\)' || l:glob =~# '\%(^\|[/\\]\)\.\.\%($\|[/\\]\)'
         echom 'Choose a relative file glob such as src/**/*.py'
         return
     endif
@@ -1720,7 +1721,7 @@ function! s:GitShell(args) abort
     if empty(l:root)
         return
     endif
-    execute '!git -C ' . shellescape(l:root) . ' ' . a:args
+    execute '!git -C ' . shellescape(l:root, 1) . ' ' . a:args
 endfunction
 
 function! s:SlashPath(path) abort
@@ -1775,22 +1776,26 @@ function! s:GitChangedFiles() abort
     if empty(l:root)
         return
     endif
-    let l:cmd = 'git -C ' . shellescape(l:root) . ' -c color.ui=false -c core.quotePath=false status --porcelain'
-    let l:lines = s:SystemList(l:cmd)
+    " Git emits the destination first for -z renames. Vim system() maps NUL to SOH.
+    let l:cmd = 'git -C ' . shellescape(l:root) . ' -c color.ui=false status --porcelain=v1 -z -uall'
+    let l:lines = split(system(l:cmd), "\x01")
     if v:shell_error != 0
         call s:GitOutput('status --short --branch', 'Status')
         return
     endif
 
     let l:items = []
+    let l:skip_source = 0
     for l:line in l:lines
+        if l:skip_source
+            let l:skip_source = 0
+            continue
+        endif
         if len(l:line) < 4 || l:line =~# '^warning:'
             continue
         endif
         let l:path = strpart(l:line, 3)
-        if l:path =~# ' -> '
-            let l:path = matchstr(l:path, ' -> \zs.*')
-        endif
+        let l:skip_source = l:line[0:1] =~# '[RC]'
         if empty(l:path)
             continue
         endif
@@ -1939,7 +1944,7 @@ set sessionoptions=buffers,curdir,folds,tabpages,winsize,winpos
 
 let s:auto_session_root = ''
 let s:startup_root = ''
-let s:deleted_session = ''
+let s:paused_session = ''
 let s:last_session_save_status = 'not saved yet'
 let s:last_session_restore_status = 'not restored yet'
 
@@ -2178,10 +2183,19 @@ function! s:SaveCurrentSession(force_for_exit) abort
     " Keep the last complete layout until its replacement is ready.
     let l:previous = v:this_session
     let l:pending = l:session_file . '.' . getpid() . '.pending'
+    if !empty(getftype(l:pending))
+        let s:last_session_save_status = 'pending file already exists: ' . l:pending
+        echom 'Session not saved. Check ' . l:pending
+        return
+    endif
     try
-        execute 'mksession! ' . fnameescape(l:pending)
+        execute 'mksession ' . fnameescape(l:pending)
+        let l:footer = ['" CorporateSafeComplete']
         if exists('*json_encode')
-            call writefile(['" CorporateSafeRoot ' . json_encode(s:CurrentSessionRoot())], l:pending, 'a')
+            call add(l:footer, '" CorporateSafeRoot ' . json_encode(s:CurrentSessionRoot()))
+        endif
+        if writefile(l:footer, l:pending, 'a') != 0
+            throw 'Cannot finish session'
         endif
         if rename(l:pending, l:session_file) != 0
             throw 'Cannot replace ' . l:session_file
@@ -2196,7 +2210,7 @@ function! s:SaveCurrentSession(force_for_exit) abort
         return
     endtry
     let v:this_session = l:session_file
-    let s:deleted_session = ''
+    let s:paused_session = ''
     let s:last_session_save_status = 'saved: ' . fnamemodify(l:session_file, ':~')
     if !a:force_for_exit
         echom 'Session saved: ' . fnamemodify(s:CurrentSessionRoot(), ':~')
@@ -2221,15 +2235,33 @@ function! s:RestoreCurrentSession(show_messages) abort
         let s:last_session_restore_status = 'skipped: terminal buffers open'
         return
     endif
+    let l:previous = v:this_session
     try
+        " A truncated :mksession can otherwise execute a partial layout silently.
+        let l:lines = readfile(l:session_file)
+        " Older files end with project metadata or Vim's own modeline.
+        " Vim's generated Ex commands differ between versions and platforms.
+        let l:end = get(l:lines, -1, '')
+        if len(l:lines) < 3 || l:end !~# '^" \%(CorporateSafeRoot \|CorporateSafeComplete$\|vim: set ft=vim :\s*$\)'
+            throw 'Incomplete Vim session'
+        endif
+        if l:lines[-1] =~# '^" CorporateSafeRoot ' && exists('*json_decode')
+            let l:root = json_decode(strpart(l:lines[-1], strlen('" CorporateSafeRoot ')))
+            if type(l:root) != v:t_string || l:root !=# s:CurrentSessionRoot()
+                throw 'Session root mismatch'
+            endif
+        endif
         execute 'source ' . fnameescape(l:session_file)
     catch
-        echohl ErrorMsg
-        echom 'Session restore failed: ' . v:exception
+        let s:paused_session = l:session_file
+        let v:this_session = l:previous
+        echohl WarningMsg
+        echom 'Session restore failed: ' . v:exception . '. Auto-save paused. Inspect the file before Space ss.'
         echohl None
         let s:last_session_restore_status = 'failed: ' . v:exception
         return
     endtry
+    let s:paused_session = ''
     call s:CleanMissingBuffers()
     let v:this_session = l:session_file
     let s:last_session_restore_status = 'restored: ' . fnamemodify(l:session_file, ':~')
@@ -2248,7 +2280,7 @@ function! s:DeleteCurrentSession() abort
         return
     endif
     if delete(l:session_file) == 0
-        let s:deleted_session = l:session_file
+        let s:paused_session = l:session_file
         let s:last_session_save_status = 'deleted, auto-save paused until manual save'
         echom 'Session deleted (Space ss resumes saving): ' . fnamemodify(s:CurrentSessionRoot(), ':~')
         return
@@ -2273,7 +2305,7 @@ function! s:MaybeSaveAutoSession() abort
     if empty(s:auto_session_root)
         let s:auto_session_root = s:SessionRootFromStartup()
     endif
-    if empty(s:deleted_session) || s:deleted_session !=# s:CurrentSessionFile()
+    if empty(s:paused_session) || s:paused_session !=# s:CurrentSessionFile()
         call s:SaveCurrentSession(1)
     endif
 endfunction

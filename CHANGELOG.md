@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-28
+
+- Check saved sessions before restoring and preserve failed sessions on exit. See the recovery guide before replacing a damaged layout.
+- Handle Git rename destinations with spaces, Unicode and literal arrows. Tighten picker and search glob checks.
+- Verify every documented mapping and report startup time and peak memory in CI.
+- Use macOS 15 Intel runners after hosted ARM capacity cancellations. The portability badge follows main.
+
 ## [2.0.0] - 2026-12-28
 
 - Install the standalone `corporate-safe.vimrc` as before. Existing settings, shortcuts and project sessions are retained.

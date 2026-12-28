@@ -118,7 +118,7 @@ function! s:GitShell(args) abort
     if empty(l:root)
         return
     endif
-    execute '!git -C ' . shellescape(l:root) . ' ' . a:args
+    execute '!git -C ' . shellescape(l:root, 1) . ' ' . a:args
 endfunction
 
 function! s:SlashPath(path) abort
@@ -173,22 +173,26 @@ function! s:GitChangedFiles() abort
     if empty(l:root)
         return
     endif
-    let l:cmd = 'git -C ' . shellescape(l:root) . ' -c color.ui=false -c core.quotePath=false status --porcelain'
-    let l:lines = s:SystemList(l:cmd)
+    " Git emits the destination first for -z renames. Vim system() maps NUL to SOH.
+    let l:cmd = 'git -C ' . shellescape(l:root) . ' -c color.ui=false status --porcelain=v1 -z -uall'
+    let l:lines = split(system(l:cmd), "\x01")
     if v:shell_error != 0
         call s:GitOutput('status --short --branch', 'Status')
         return
     endif
 
     let l:items = []
+    let l:skip_source = 0
     for l:line in l:lines
+        if l:skip_source
+            let l:skip_source = 0
+            continue
+        endif
         if len(l:line) < 4 || l:line =~# '^warning:'
             continue
         endif
         let l:path = strpart(l:line, 3)
-        if l:path =~# ' -> '
-            let l:path = matchstr(l:path, ' -> \zs.*')
-        endif
+        let l:skip_source = l:line[0:1] =~# '[RC]'
         if empty(l:path)
             continue
         endif
