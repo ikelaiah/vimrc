@@ -252,8 +252,12 @@ function! s:SaveCurrentSession(force_for_exit) abort
     endif
     try
         execute 'mksession ' . fnameescape(l:pending)
+        let l:footer = ['" CorporateSafeComplete']
         if exists('*json_encode')
-            call writefile(['" CorporateSafeRoot ' . json_encode(s:CurrentSessionRoot())], l:pending, 'a')
+            call add(l:footer, '" CorporateSafeRoot ' . json_encode(s:CurrentSessionRoot()))
+        endif
+        if writefile(l:footer, l:pending, 'a') != 0
+            throw 'Cannot finish session'
         endif
         if rename(l:pending, l:session_file) != 0
             throw 'Cannot replace ' . l:session_file
@@ -297,10 +301,10 @@ function! s:RestoreCurrentSession(show_messages) abort
     try
         " A truncated :mksession can otherwise execute a partial layout silently.
         let l:lines = readfile(l:session_file)
-        " SessionLoad bookkeeping varies between Vim releases. Check the
-        " session assignment and completion marker emitted by :mksession.
-        let l:start = match(l:lines, '^\s*let\s\+v:this_session\s*=')
-        if l:start < 0 || match(l:lines, '^" vim: set ft=vim :\s*$', l:start + 1) < 0
+        " Older files end with project metadata or Vim's own modeline.
+        " Vim's generated Ex commands differ between versions and platforms.
+        let l:end = get(l:lines, -1, '')
+        if len(l:lines) < 3 || l:end !~# '^" \%(CorporateSafeRoot \|CorporateSafeComplete$\|vim: set ft=vim :\s*$\)'
             throw 'Incomplete Vim session'
         endif
         if l:lines[-1] =~# '^" CorporateSafeRoot ' && exists('*json_decode')

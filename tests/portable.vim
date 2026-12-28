@@ -47,6 +47,7 @@ call feedkeys(' ss', 'xt')
 call assert_true(filereadable(v:this_session))
 call feedkeys(' ss', 'xt')
 call assert_true(filereadable(v:this_session))
+call assert_match('^" CorporateSafeComplete', readfile(v:this_session, '', -2)[0])
 CorporateSafeRecentProjects
 call assert_match("Recent projects", getline(1))
 call feedkeys("q", "xt")
