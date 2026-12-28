@@ -1,0 +1,39 @@
+name: Publish verified release
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full SHA of the reviewed main commit
+        required: true
+        type: string
+      title:
+        description: Release title without the version
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-standalone
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.sha == inputs.commit
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the distribution at the requested revision
+        run: |
+          scripts/build.sh --check
+          python3 tests/distribution.py
+      - name: Publish the release and packaged files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TITLE: ${{ inputs.title }}
+        run: scripts/release.sh "$RELEASE_TITLE"
