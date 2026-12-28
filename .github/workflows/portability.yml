@@ -27,8 +27,13 @@ jobs:
             platform: macos
           - os: windows-latest
             platform: git-bash
-    # A new run attempt can use the other hosted macOS pool.
-    runs-on: ${{ matrix.platform == 'macos' && github.run_attempt > 1 && 'macos-15' || matrix.os }}
+    # Keep the full test matrix. Alternate pools instead of pinning every
+    # retry to ARM when GitHub cannot allocate a hosted runner.
+    runs-on: >-
+      ${{ matrix.platform == 'macos' &&
+          (endsWith(github.run_attempt, '0') || endsWith(github.run_attempt, '2') ||
+           endsWith(github.run_attempt, '4') || endsWith(github.run_attempt, '6') ||
+           endsWith(github.run_attempt, '8')) && 'macos-15' || matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
