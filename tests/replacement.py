@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import signal
+import time
 
 config = Path('.vimrc').resolve()
 with tempfile.TemporaryDirectory() as tmp:
@@ -19,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (Path(tmp) / 'outside.txt').write_text('cat')
     (project / 'escape.txt').symlink_to(Path(tmp) / 'outside.txt')
 
-    def run(body):
+    def run(body, interrupt=False):
         for name, data in files.items():
             path = project / name
             if path.exists():
@@ -49,9 +51,22 @@ endif
 call writefile(['yes'], '../ok')
 qa!
 """)
-        subprocess.run(['vim', '--cmd', 'let g:corporate_safe_no_local_state=1',
-                        '-Nu', config, '-es', '-i', 'NONE', '-V1', '-S', script],
-                       cwd=project, env=dict(os.environ, HOME=tmp), check=True, timeout=20)
+        args = ['vim', '--cmd', 'let g:corporate_safe_no_local_state=1',
+                '-Nu', config, '-es', '-i', 'NONE', '-V1', '-S', script]
+        with subprocess.Popen(args, cwd=project, env=dict(os.environ, HOME=tmp), stdin=subprocess.DEVNULL) as proc:
+            try:
+                if interrupt:
+                    for _ in range(500):
+                        if (project / 'reading').exists():
+                            proc.send_signal(signal.SIGINT)
+                            break
+                        time.sleep(0.01)
+                    else:
+                        raise AssertionError('Vim never reached the second file')
+                assert proc.wait(timeout=20) == 0
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
         assert marker.read_text().strip() == 'yes'
         assert not (Path(tmp) / '.vim').exists()
         assert (Path(tmp) / 'outside.txt').read_text() == 'cat'
@@ -132,3 +147,14 @@ call assert_match('3 replacements', getline(1))
 call assert_match('unsaved edits', join(getline(1,'$')))
 call assert_equal(['new draft'], getbufline(original, 1))
 """)
+    run(r"""
+autocmd BufReadPost b.txt call writefile(['ready'], 'reading') | sleep 10
+call call(sid . 'ReplacePlan', ['cat','dog','[abc]*.txt',0])
+call feedkeys("AAPPLY\<CR>", 'xt')
+let report = join(getline(1,'$'))
+call assert_match('Changed: .*a ü.txt', report)
+call assert_match('Interrupted, inspect: .*b.txt', report)
+call assert_match('Not attempted: .*c.txt', report)
+call assert_equal(['dog dog'], getbufline(original, 1))
+call assert_false(bufloaded('c.txt'))
+""", interrupt=True)

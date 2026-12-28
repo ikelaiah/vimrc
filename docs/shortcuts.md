@@ -87,6 +87,9 @@ Example:
 `Space g` prompts for a search term and file glob, runs `vimgrep`, and opens the quickfix list automatically. Use `**/*` for everything, `**/*.py` for Python, or a narrower glob such as `app/**/*.js`.
 
 `Space fw` searches the word under the cursor and also prompts for the file glob.
+For literal searches, match previews, history and replacement, see the
+[search and replace guide](search.md).
+
 ### Buffers
 
 | Action          | Shortcut   |

@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
+- Find literal text with `Space rg`, including single-line Visual selections. Existing regex and whole-word search remain available.
+- Browse matches with `Space rs`, preview context with `p` and view statistics with `Space ri`. Revisit searches with `Space rh` or repeat with `Space rl`.
+- Preview case-sensitive replacements with `Space rr` or `Space rw`. Select files and type `APPLY` to edit buffers. Review and save or undo each file separately.
+- Check project scope and limits in `:CorporateSafeHealth`. Read `docs/search.md` in the offline ZIP for safeguards and recovery steps.
+- Retain the standalone Vim 8.2+ installation with no new dependencies.
+
 ## [2.2.0] - 2026-12-28
 
 - Preview saved text with `p` in file lists. Use `v`, `s` or `t` for splits and tabs.

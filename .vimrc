@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.2.0'
+let g:corporate_safe_vim_version = '2.3.0'
 let g:corporate_safe_auto_sessions = get(g:, 'corporate_safe_auto_sessions', 1)
 let g:corporate_safe_deep_find = get(g:, 'corporate_safe_deep_find', 1)
 let g:corporate_safe_search_glob = get(g:, 'corporate_safe_search_glob', '**/*')
@@ -3329,6 +3329,12 @@ function! s:ShowHealth() abort
         \ '  Session file exists: ' . s:YesNo(!empty(l:session_file) && filereadable(l:session_file)),
         \ '  File lookup path: ' . &path,
         \ '  Project search limit (0 = unlimited): ' . get(g:, 'corporate_safe_search_limit', 0),
+        \ '  Search history limit: ' . get(g:, 'corporate_safe_search_history_limit', 20),
+        \ '  Literal case sensitive: ' . s:YesNo(get(g:, 'corporate_safe_search_case_sensitive', 0)),
+        \ '  Preview context lines: ' . get(g:, 'corporate_safe_search_context_lines', 3),
+        \ '  Replacement limits (files / matches / bytes): ' . get(g:, 'corporate_safe_replace_max_files', 100)
+        \     . ' / ' . get(g:, 'corporate_safe_replace_max_matches', 1000)
+        \     . ' / ' . get(g:, 'corporate_safe_replace_max_bytes', 2097152),
         \ '  Mapping timeout (ms): ' . &timeoutlen,
         \ '  Last session save: ' . s:last_session_save_status,
         \ '  Last session restore: ' . s:last_session_restore_status,
