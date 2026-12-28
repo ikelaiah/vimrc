@@ -62,9 +62,18 @@ suites. Development tools and source modules stay out of the runtime file.
    Linux clone. With release authorization, GitHub CLI and sha256sum, run
    `scripts/release.sh "Release title"`. The script verifies the build,
    derives release notes from the changelog and publishes the three files
-   at the checked-out commit. The CI workflow has read-only repository access.
+   at the checked-out commit. The distribution check has read-only repository access.
 4. Verify the tag against the merge SHA. Download all three release assets
    into a new directory and verify the hashes using the
    [installation instructions](installation.md#verify-a-release).
 
 [Back to the overview](../README.md)
+
+## Publishing from GitHub Actions
+
+As an alternative to publishing locally, run **Publish verified release**
+manually on main after reviewing the CI results. Supply the full merge SHA
+and the title without the version. The job checks that the requested SHA
+is the selected main revision and verifies the package before publishing.
+Only the manually dispatched publishing job requests repository write access.
+Use one publishing method per version.
