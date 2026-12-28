@@ -15,7 +15,8 @@ function! s:SetQuickfixList(items, title) abort
     call setqflist([], ' ', {'items': a:items, 'title': a:title})
 endfunction
 
-function! s:ProjectGrep(pattern, glob) abort
+function! s:ProjectGrep(pattern, glob, ...) abort
+    let l:mode = a:0 ? a:1 : 'regex'
     let l:pattern = a:pattern
     if empty(l:pattern)
         echom 'Project search cancelled. Previous results are unchanged.'
@@ -30,11 +31,16 @@ function! s:ProjectGrep(pattern, glob) abort
         return
     endif
 
+    let l:query = {'text': a:pattern, 'mode': l:mode, 'glob': l:glob, 'cwd': getcwd()}
+    if l:mode !=# 'regex'
+        let l:pattern = (l:mode ==# 'exact' ? '\C' : '\c') . '\V' . escape(a:pattern, '\')
+    endif
     let @/ = l:pattern
     try
         let l:limit = max([0, get(g:, 'corporate_safe_search_limit', 0)])
         let l:count = l:limit ? string(l:limit + 1) : ''
-        execute 'silent ' . l:count . 'vimgrep /' . escape(l:pattern, '/') . '/gj ' . l:glob
+        " Reuse @/ so punctuation in the pattern never enters the Ex command.
+        execute 'silent ' . l:count . 'vimgrep //gj ' . l:glob
     catch /^Vim\%((\a\+)\)\=:E\%(77\|479\)\>/
         cclose
         echom 'No files matched ' . l:glob . '. Check the project directory and glob.'
@@ -59,6 +65,10 @@ function! s:ProjectGrep(pattern, glob) abort
     else
         call setqflist([], 'a', {'title': l:title})
     endif
+    let l:query.truncated = l:truncated
+    let l:query.count = l:truncated ? l:limit : l:size
+    call setqflist([], 'a', {'context': {'corporate_search': l:query}})
+    call s:RememberQuery(l:query)
     copen
     wincmd p
     echom l:truncated ? 'Showing first ' . l:limit . ' matches. Narrow the glob for more detail.' : 'Project search matches: ' . l:size . ' in ' . l:glob

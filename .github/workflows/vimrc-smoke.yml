@@ -398,6 +398,16 @@ jobs:
       - name: Report startup and peak memory
         run: python3 tests/startup.py
 
+      - name: Check literal searches, contextual results and history
+        run: |
+          root=$PWD
+          mkdir -p build-temp/search23
+          cd build-temp/search23
+          : > search.ok
+          HOME=$PWD vim -Nu "$root/.vimrc" -es -i NONE -V1 -S "$root/tests/search.vim"
+          grep -qx passed search.ok
+          cd "$root"
+
       - name: Check previews, cache and project favourites
         run: python3 tests/discovery.py
 

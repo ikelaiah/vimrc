@@ -1,5 +1,5 @@
 " Read disk content only. Never :edit a file just to preview it.
-function! s:PreviewLines(path) abort
+function! s:PreviewLines(path, row) abort
     let l:size = getfsize(a:path)
     if getftype(a:path) !=# 'file' || l:size < 0 || !filereadable(a:path)
         return ['Unavailable or not a regular file']
@@ -15,6 +15,13 @@ function! s:PreviewLines(path) abort
     " readfile() represents an embedded NUL as a newline inside a string.
     if match(l:lines, '[\x00-\x08\x0a-\x0c\x0e-\x1f]') >= 0
         return ['Binary file']
+    endif
+    if has_key(a:row, 'width')
+        let l:n = get(g:, 'corporate_safe_search_context_lines', 3)
+        let l:first = max([1, a:row.lnum - max([0, l:n])])
+        let l:last = a:row.lnum + max([0, l:n])
+        let a:row.highlight = [a:row.lnum - l:first + 2, a:row.col, a:row.width]
+        return map(l:lines[l:first - 1 : l:last - 1], 'substitute(v:val, "\r$", "", "")')
     endif
     return empty(l:size) ? ['Empty file'] : map(l:lines[:7], 'strpart(substitute(v:val, "\r$", "", ""), 0, 500)')
 endfunction
@@ -34,7 +41,10 @@ function! s:UpdatePreview() abort
         return
     endif
     let l:row = line('.') < 3 ? {} : get(b:project_rows, line('.') - 3, {})
-    let l:lines = empty(l:row) ? ['Select a file'] : ['Preview   ' . l:row.label] + s:PreviewLines(l:row.path)
+    if has_key(l:row, 'highlight')
+        unlet l:row.highlight
+    endif
+    let l:lines = empty(l:row) ? ['Select a file'] : ['Preview   ' . l:row.label] + s:PreviewLines(l:row.path, l:row)
     let l:buf = winbufnr(b:preview_id)
     call setbufvar(l:buf, '&readonly', 0)
     call setbufvar(l:buf, '&modifiable', 1)
@@ -43,6 +53,11 @@ function! s:UpdatePreview() abort
     call setbufvar(l:buf, '&modified', 0)
     call setbufvar(l:buf, '&modifiable', 0)
     call setbufvar(l:buf, '&readonly', 1)
+    call win_execute(b:preview_id, 'call clearmatches()')
+    if has_key(l:row, 'highlight')
+        call win_execute(b:preview_id, 'call matchaddpos("Search", [' . string(l:row.highlight) . '])')
+        call win_execute(b:preview_id, 'call cursor(' . l:row.highlight[0] . ',' . l:row.col . ') | normal! zz')
+    endif
 endfunction
 
 function! s:TogglePreview() abort

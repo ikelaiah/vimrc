@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src'
 VERSION = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
-MODULES = ('core', 'appearance', 'editing', 'navigation', 'storage', 'search',
+MODULES = ('core', 'appearance', 'editing', 'navigation', 'storage', 'search', 'results',
            'projects', 'preview', 'personal', 'interactive', 'legacy', 'git', 'sessions', 'health', 'help')
 
 

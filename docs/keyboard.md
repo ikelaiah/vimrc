@@ -22,6 +22,18 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | `Space b?` | Buffers and windows |
 | `Space t?` | Editing |
 | `Space s?` | Sessions |
+| `Space r?` | Search tools |
+
+## Search tools
+
+| Keys | Action |
+| --- | --- |
+| `Space rg` | Search literal text |
+| `Space rg` | Search selected text (Visual) |
+| `Space rs` | Browse search matches |
+| `Space rh` | Review search history |
+| `Space rl` | Repeat last search |
+| `Space ri` | Summarise search matches |
 
 ## Projects
 

@@ -92,6 +92,12 @@ function! s:Palette(dashboard) abort
                 \ ['Refresh file list', 'CorporateSafeRefresh']]
     if !a:dashboard
         call extend(l:items, [
+                    \ ['Literal project search', 'CorporateSafeLiteral'],
+                    \ ['Browse search results', 'CorporateSafeResults'],
+                    \ ['Search history', 'CorporateSafeSearchHistory'],
+                    \ ['Repeat last search', 'CorporateSafeRepeat'],
+                    \ ['Clear search history', 'CorporateSafeClearSearchHistory'],
+                    \ ['Search statistics', 'CorporateSafeStatistics'],
                     \ ['Project dashboard', 'CorporateSafeDashboard'],
                     \ ['Find keyboard shortcuts', 'CorporateSafeShortcuts'],
                     \ ['Review recent commands', 'CorporateSafeHistory'],
