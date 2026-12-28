@@ -398,6 +398,14 @@ jobs:
       - name: Report startup and peak memory
         run: python3 tests/startup.py
 
+      - name: Test interactive lists, command review and focus mode
+        run: |
+          root="$PWD"
+          mkdir -p build-temp/ui
+          cd build-temp/ui
+          HOME="$PWD" vim -Nu "$root/.vimrc" -es -i NONE -V1 -S "$root/tests/interactive.vim"
+          cd "$root"
+
       - name: Check project lists, bookmarks and code reports
         run: |
           root="$PWD"

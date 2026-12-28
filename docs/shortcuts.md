@@ -96,7 +96,27 @@ Example:
 | Previous buffer | `Space bp` |
 | Close buffer    | `Space bd` |
 
-`Space bb` runs `:ls` and leaves `:b` ready for a buffer number or name.
+`Space bb` opens the buffer picker. The current buffer has a percent sign
+and modified buffers have a plus sign. Select with Enter. For the previous
+manual workflow, run `:ls` followed by `:b` and a number or name.
+
+## Interactive lists
+
+Use `Space a` for the command palette and `Space Pd` for project actions.
+Press `f` and type a few letters in order, then Enter to filter. Use `r`
+to reset, `/` for a Vim pattern, Enter to select or `q` to close.
+Vim builds without matchfuzzy use case-insensitive subsequence matching.
+
+In `Space ?` help, press `s` to search across topics. Selecting a result
+opens the relevant help page. It never invokes the shortcut.
+
+`Space :` shows distinct entries from the last 100 Vim commands. History
+may contain sensitive text. Enter puts a command on the command line for
+review. Edit it, press Esc to cancel or Enter again to run it.
+
+`Space Z` hides line numbers, list characters, cursor line, signs, fold
+columns and color columns in this window. Toggle again to restore the
+previous settings. Lowercase `Space z` still toggles wrapping.
 
 ---
 

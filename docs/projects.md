@@ -12,6 +12,10 @@ Use uppercase P for projects. Lowercase `Space p` still pastes where supported.
 | `Space fm` | `:CorporateSafeBookmarks` | Show project marks |
 | `Space fl` | `:CorporateSafeLocations` | Show this window's jump list for the project |
 
+Press `Space Pd` to see the project root and choose a project action.
+Use `f` to narrow any project list. For example, type `expy` and press
+Enter to match `example.py`. Press `r` to show all entries again.
+
 ## Pick a file
 
 Press `Space Pf`, type `/example` and press Enter to search the list.
