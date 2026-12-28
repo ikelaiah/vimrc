@@ -16,6 +16,10 @@ P*	nnoremap <leader>a :CorporateSafePalette<CR>	Command palette
 P	nnoremap <leader>Pd :CorporateSafeDashboard<CR>	Project dashboard
 P	nnoremap <leader>: :CorporateSafeHistory<CR>	Review recent commands
 P	nnoremap <leader>Pf :CorporateSafeFiles<CR>	Browse files (f filters, / searches)
+P	nnoremap <leader>Pa :CorporateSafeFavourite<CR>	Toggle current file favourite
+P	nnoremap <leader>Pm :CorporateSafeFavourites<CR>	Browse project favourites
+P	nnoremap <leader>Pl :CorporateSafeRecentFiles<CR>	Browse recent project files
+P	nnoremap <leader>Pu :CorporateSafeRefresh<CR>	Refresh project file picker
 P	nnoremap <leader>Ps :CorporateSafeProjectSummary<CR>	Count files by extension
 P	nnoremap <leader>Pr :CorporateSafeRecentProjects<CR>	Browse recently saved projects
 P	nnoremap <leader>fm :CorporateSafeBookmarks<CR>	Bookmarks (set with mA to mZ)

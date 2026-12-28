@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.1.1-informational)
+![Version](https://img.shields.io/badge/version-2.2.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -25,8 +25,8 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.1.1/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.1.1).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.2.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.2.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 Moving from v1.9? [Follow the upgrade guide](docs/migration.md).
@@ -46,7 +46,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.1.1/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.2.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -129,10 +129,20 @@ the buffer picker. Use `r` to reset a filter, Esc to cancel a filter prompt, or 
 | Shortcut | Action |
 | --- | --- |
 | `Space Pd` | Open the project dashboard |
-| `Space Pf` | Browse files and filter with `f` |
+| `Space Pf` | Filter files with `f` and preview with `p` |
+| `Space Pa` | Add or remove the current file from favourites |
+| `Space Pm` | Browse favourites for this project |
+| `Space Pl` | Revisit project files |
+| `Space Pu` | Refresh the file list after external changes |
 | `Space bb` | Pick a buffer by name or number |
 | `Space :` | Review a recent command before running it |
 | `Space Z` | Hide visual guides in this window. Press again to restore them. |
+
+In a file list, use `v` or `s` to open a vertical or horizontal split,
+`t` for a tab, or Enter to open in the list window. The preview shows
+saved text on disk. Press `q` or Esc to close the picker.
+
+[Configure caching, preview limits and private favourites](docs/projects.md#favourites-and-recent-files).
 
 ## In-editor help
 

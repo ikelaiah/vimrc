@@ -44,11 +44,15 @@ function! s:FilterRows(query) abort
     setlocal modifiable
     silent %delete _
     let l:hint = 'f filter   r reset   / search   Enter select   q close'
+    if get(b:, 'file_list', 0)
+        let l:hint = 'f filter  r reset  p preview  v/s split  t tab  Enter open  q close'
+    endif
     let l:labels = map(copy(b:project_rows), 'v:val.label')
     call setline(1, [b:list_title . ' (' . len(l:labels) . ')', l:hint]
                 \ + (empty(l:labels) ? ['No matches. Press r to reset.'] : l:labels))
     setlocal nomodifiable nomodified
     call cursor(3, 1)
+    call s:UpdatePreview()
 endfunction
 
 function! s:PickBuffer() abort
@@ -82,7 +86,10 @@ function! s:Palette(dashboard) abort
                 \ ['Recent projects', 'CorporateSafeRecentProjects'],
                 \ ['Bookmarks', 'CorporateSafeBookmarks'],
                 \ ['Recent locations', 'CorporateSafeLocations'],
-                \ ['Switch buffer', 'CorporateSafeBuffers']]
+                \ ['Switch buffer', 'CorporateSafeBuffers'],
+                \ ['Favourites', 'CorporateSafeFavourites'],
+                \ ['Recent files', 'CorporateSafeRecentFiles'],
+                \ ['Refresh file list', 'CorporateSafeRefresh']]
     if !a:dashboard
         call extend(l:items, [
                     \ ['Project dashboard', 'CorporateSafeDashboard'],
@@ -92,7 +99,31 @@ function! s:Palette(dashboard) abort
                     \ ['Health and diagnostics', 'CorporateSafeHealth']])
     endif
     let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
+    if a:dashboard
+        let l:title .= printf('   Buffers %d   Favourites %d', len(getbufinfo({'buflisted': 1})), len(s:Pins().paths))
+        call extend(l:items, [['Search project', 'CorporateSafeDashboardSearch'],
+                    \ ['Health', 'CorporateSafeHealth'], ['Keyboard shortcuts', 'CorporateSafeShortcuts']])
+        " Lowercase f and r already filter and reset all pickers.
+        let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 's', 'h', '?']
+        for l:i in range(len(l:items))
+            let l:items[l:i][0] = '[' . l:keys[l:i] . '] ' . l:items[l:i][0]
+        endfor
+    endif
     call s:ProjectList(l:title, map(l:items, '{"label": v:val[0], "action": v:val[1]}'))
+    if a:dashboard
+        for l:i in range(len(l:items))
+            execute 'nnoremap <silent> <buffer> ' . l:keys[l:i] . ' :call <SID>DashboardAction(' . l:i . ')<CR>'
+        endfor
+    endif
+endfunction
+
+function! s:DashboardAction(index) abort
+    let l:action = b:all_rows[a:index].action
+    let l:origin = b:picker_origin
+    close
+    if win_gotoid(l:origin)
+        execute l:action
+    endif
 endfunction
 
 function! s:PickShortcut() abort
@@ -140,3 +171,4 @@ command! CorporateSafeShortcuts call <SID>PickShortcut()
 command! CorporateSafeHistory call <SID>PickHistory()
 command! CorporateSafeBuffers call <SID>PickBuffer()
 command! CorporateSafeFocus call <SID>Focus()
+command! CorporateSafeDashboardSearch call <SID>PromptProjectGrep()

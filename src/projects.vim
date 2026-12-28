@@ -1,5 +1,5 @@
 " Project lists keep paths separate from their displayed labels. No quickfix changes.
-function! s:OpenProjectRow() abort
+function! s:OpenProjectRow(...) abort
     let l:row = get(b:project_rows, line('.') - 3, {})
     if line('.') < 3 || empty(l:row)
         echo 'Select a result and press Enter'
@@ -39,7 +39,15 @@ function! s:OpenProjectRow() abort
         echom 'File no longer available: ' . l:row.path
         return
     endif
-    execute 'edit ' . fnameescape(l:row.path)
+    call s:HidePreview()
+    if a:0
+        let l:origin = b:picker_origin
+        close
+        if !win_gotoid(l:origin)
+            return
+        endif
+    endif
+    execute (a:0 ? a:1 : 'edit') . ' ' . fnameescape(l:row.path)
     call cursor(get(l:row, 'lnum', 1), get(l:row, 'col', 1))
     normal! zv
 endfunction
@@ -55,13 +63,39 @@ function! s:ProjectList(title, rows) abort
     let b:picker_origin = l:origin
     let b:list_title = a:title
     let b:all_rows = a:rows
+    let b:file_list = has_key(a:rows[0], 'path')
     call s:FilterRows('')
     nnoremap <silent> <buffer> f :call <SID>PromptFilter()<CR>
     nnoremap <silent> <buffer> <Esc> :close<CR>
     nnoremap <silent> <buffer> r :call <SID>FilterRows('')<CR>
     nnoremap <silent> <buffer> q :close<CR>
     nnoremap <silent> <buffer> <CR> :call <SID>OpenProjectRow()<CR>
+    if b:file_list
+        call s:FileKeys()
+    endif
     call cursor(3, 1)
+endfunction
+
+let s:picker_cache = {}
+augroup CorporateSafePicker
+    autocmd!
+    autocmd BufWritePost * let s:picker_cache = {}
+augroup END
+
+function! s:RefreshFiles() abort
+    let s:picker_cache = {}
+    if get(b:, 'discovery_list', 0)
+        call s:HidePreview()
+        close
+    endif
+    call s:ProjectFiles(s:ProjectRoot(), 0)
+endfunction
+
+function! s:FileResults(title, rows) abort
+    call s:ProjectList(a:title, a:rows)
+    if !empty(a:rows)
+        let b:discovery_list = 1
+    endif
 endfunction
 
 function! s:ProjectFiles(root, summary) abort
@@ -74,13 +108,34 @@ function! s:ProjectFiles(root, summary) abort
         echom 'Choose a relative file glob such as src/**/*.py'
         return
     endif
+    let l:skip = get(g:, 'corporate_safe_picker_exclude', [])
+    let l:max = get(g:, 'corporate_safe_picker_limit', 0)
+    let l:ttl = get(g:, 'corporate_safe_picker_cache_seconds', 30)
+    let l:key = string([a:root, l:glob, l:skip, l:max, &wildignore, &wildignorecase, &suffixes])
+    if !a:summary && l:ttl > 0 && get(s:picker_cache, 'key', '') ==# l:key
+                \ && localtime() - s:picker_cache.time < l:ttl
+        call s:FileResults(s:picker_cache.title . ' [cached]', s:picker_cache.rows)
+        return
+    endif
+    let l:limited = 0
+    echo 'Scanning ' . a:root . ' ... Ctrl-C interrupts'
+    redraw
     let l:prefix = substitute(a:root, '/$', '', '') . '/'
     for l:path in globpath(escape(a:root, ','), l:glob, 0, 1)
         if !filereadable(l:path)
             continue
         endif
-        let l:count += 1
         let l:name = strpart(l:path, strlen(l:prefix))
+        if !a:summary
+            if !empty(l:skip) && !empty(filter(split(l:name, '[/\\]')[:-2], 'index(l:skip, v:val) >= 0'))
+                continue
+            endif
+            if l:max > 0 && l:count >= l:max
+                let l:limited = 1
+                break
+            endif
+        endif
+        let l:count += 1
         if a:summary
             let l:ext = tolower(fnamemodify(l:name, ':e'))
             let l:ext = empty(l:ext) ? '(no extension)' : '.' . l:ext
@@ -90,7 +145,11 @@ function! s:ProjectFiles(root, summary) abort
         endif
     endfor
     if !a:summary
-        call s:ProjectList('Files in ' . a:root, l:rows)
+        let l:title = 'Files in ' . a:root . (l:limited ? ' [limit reached]' : '')
+        if l:ttl > 0
+            let s:picker_cache = {'key': l:key, 'time': localtime(), 'title': l:title, 'rows': l:rows}
+        endif
+        call s:FileResults(l:title, l:rows)
         return
     endif
     let l:lines = ['Project: ' . a:root, 'File glob: ' . l:glob,
@@ -161,3 +220,4 @@ command! CorporateSafeProjectSummary call <SID>ProjectFiles(<SID>ProjectRoot(), 
 command! CorporateSafeRecentProjects call <SID>RecentProjects()
 command! CorporateSafeBookmarks call <SID>ProjectLocations(1)
 command! CorporateSafeLocations call <SID>ProjectLocations(0)
+command! CorporateSafeRefresh call <SID>RefreshFiles()

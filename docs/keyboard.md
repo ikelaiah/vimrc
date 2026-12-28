@@ -31,6 +31,10 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | `Space Pd` | Project dashboard |
 | `Space :` | Review recent commands |
 | `Space Pf` | Browse files (f filters, / searches) |
+| `Space Pa` | Toggle current file favourite |
+| `Space Pm` | Browse project favourites |
+| `Space Pl` | Browse recent project files |
+| `Space Pu` | Refresh project file picker |
 | `Space Ps` | Count files by extension |
 | `Space Pr` | Browse recently saved projects |
 | `Space fm` | Bookmarks (set with mA to mZ) |
