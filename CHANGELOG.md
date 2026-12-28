@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-28
+
+- Browse project files, recent saved projects and extension counts with `Space Pf`, `Space Pr` and `Space Ps`. Use uppercase P to preserve clipboard paste.
+- Revisit global marks and recent jumps within the current project with `Space fm` and `Space fl`.
+- Investigate the enclosing function with `Space fA`, compare likely duplicate definitions with `Space fD` and group references by file with `Space fR`.
+- Session saves record the project root in a comment for the recent list. Older sessions remain usable and appear after their next save.
+
 ## [1.8.0] - 2026-12-28
 
 - Test Vim 8.2 and 9.1, macOS, Git Bash and native Windows in the portability workflow.

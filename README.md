@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-1.8.0-informational)
+![Version](https://img.shields.io/badge/version-1.9.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -36,7 +36,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v1.8.0/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v1.9.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -85,7 +85,19 @@ Search results, outlines, TODO scans and Git changes share Vim's quickfix list.
 
 ![Search results in quickfix](assets/search.png)
 
+## Browse a project
+
+Press `Space Pf` to list files, `/` to search and Enter to open a match.
+Use `Space Pr` to browse recently saved projects or `Space Ps` for file counts.
+Set bookmarks with m then A through Z. Use `Space fm` to revisit them and
+`Space fl` to see recent jumps. [Project guide](docs/projects.md)
+
 ## Investigate unfamiliar code
+
+Inside a function, `Space fA` shows its likely definitions, calls, outgoing
+dependencies and files involved. Use `Space fD` to compare possible duplicate
+definitions or `Space fR` for a count of mentions per file.
+
 
 Start with `Space fo` for a file outline. Put the cursor on a function name
 and use `Space fI` to inspect likely definitions, references and outgoing
@@ -104,6 +116,7 @@ These are text-based heuristics. Confirm results in the source.
 
 | Shortcut | Topics |
 | --- | --- |
+| `Space P?` | Project navigation and bookmarks |
 | `Space f?` | Files and code investigation |
 | `Space G?` | Optional Git commands |
 | `Space b?` | Buffers and windows |
@@ -152,6 +165,7 @@ certification or workplace approval.
 - [Shortcut reference](docs/shortcuts.md)
 - [Configuration and large repositories](docs/configuration.md)
 - [Corporate policy and recovery files](docs/corporate-policy.md)
+- [Project navigation](docs/projects.md)
 - [Legacy navigation](docs/legacy-navigation.md)
 - [Optional Git workflows](docs/git-workflow.md)
 - [VS Code transition guide](docs/vscode-transition.md)

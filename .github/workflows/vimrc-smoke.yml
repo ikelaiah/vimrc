@@ -391,3 +391,10 @@ jobs:
 
       - name: Verify documented Space shortcuts
         run: python3 tests/mappings.py
+
+      - name: Check project lists, bookmarks and code reports
+        run: |
+          root="$PWD"
+          mkdir -p "build-temp/Project 19"
+          cd "build-temp/Project 19"
+          HOME="$root/build-temp/project-home" vim -Nu "$root/.vimrc" -es -i NONE -V1 -S "$root/tests/productivity.vim"

@@ -1,6 +1,6 @@
 " Isolated HOME and working tree are supplied by the workflow.
 set nomore
-call assert_equal('1.8.0', g:corporate_safe_vim_version)
+call assert_equal('1.9.0', g:corporate_safe_vim_version)
 call assert_equal('utf-8', &encoding)
 call assert_equal(0, &modeline)
 if $CS_PLATFORM ==# 'native'
@@ -36,6 +36,10 @@ call assert_equal('D:/Work Space', call(sid . 'SlashPath', ['D:\Work Space\']))
 let file = 'Résumé 日本.py'
 call writefile(['def lookup():', '    return 1', 'lookup()'], file)
 execute 'edit ' . fnameescape(file)
+let g:corporate_safe_picker_glob = "*.py"
+CorporateSafeFiles
+call assert_equal(file, getline(3))
+call feedkeys("q", "xt")
 CorporateSafeOutline
 call assert_equal(1, len(getqflist()))
 cclose
@@ -43,6 +47,9 @@ call feedkeys(' ss', 'xt')
 call assert_true(filereadable(v:this_session))
 call feedkeys(' ss', 'xt')
 call assert_true(filereadable(v:this_session))
+CorporateSafeRecentProjects
+call assert_match("Recent projects", getline(1))
+call feedkeys("q", "xt")
 bwipeout!
 call feedkeys(' sr', 'xt')
 call assert_equal(file, expand('%:t'))
