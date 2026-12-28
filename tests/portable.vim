@@ -48,6 +48,17 @@ call assert_equal(1, winnr('$'))
 call feedkeys(" Pa Pm", "xt")
 call assert_equal(tolower(file), tolower(getline(3)))
 call feedkeys("d", "xt")
+let g:corporate_safe_search_glob = '*.py'
+call feedkeys(" rglookup\<CR>\<CR>", "xt")
+call assert_equal(2, len(getqflist()))
+cclose
+call feedkeys(" rrlookup\<CR>resolve\<CR>\<CR>AAPPLY\<CR>", "xt")
+call assert_match('2 replacements', getline(1))
+call feedkeys('q', 'xt')
+call assert_equal('def resolve():', getline(1))
+call assert_equal('def lookup():', readfile(file)[0])
+undo
+call assert_equal('def lookup():', getline(1))
 CorporateSafeOutline
 call assert_equal(1, len(getqflist()))
 cclose

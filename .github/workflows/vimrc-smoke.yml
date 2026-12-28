@@ -398,6 +398,9 @@ jobs:
       - name: Report startup and peak memory
         run: python3 tests/startup.py
 
+      - name: Check preview, selection, undo and replacement safeguards
+        run: python3 tests/replacement.py
+
       - name: Check literal searches, contextual results and history
         run: |
           root=$PWD

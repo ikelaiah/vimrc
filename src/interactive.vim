@@ -93,6 +93,8 @@ function! s:Palette(dashboard) abort
     if !a:dashboard
         call extend(l:items, [
                     \ ['Literal project search', 'CorporateSafeLiteral'],
+                    \ ['Preview literal replacements', 'CorporateSafeReplace'],
+                    \ ['Replace word under cursor', 'CorporateSafeReplaceWord'],
                     \ ['Browse search results', 'CorporateSafeResults'],
                     \ ['Search history', 'CorporateSafeSearchHistory'],
                     \ ['Repeat last search', 'CorporateSafeRepeat'],
