@@ -77,6 +77,9 @@ with tempfile.TemporaryDirectory() as tmp:
         override = [] if profile == 'large' else ['--cmd', "let g:corporate_safe_profile='private'"]
         subprocess.run(cmd + override + [
             "+if exists('g:loaded_project') || !exists(':CorporateSafeSettings') | cquit | endif",
+            '+CorporateSafeHealth',
+            "+if !search('Installation: separate preferences', 'n') || !search('Configuration: found', 'n') | cquit | endif",
+            '+close',
             '+CorporateSafeSettings',
             f"+if getline(1) !=# 'Active profile   {profile}' | cquit | endif",
             '+qa!'], cwd=run, env=env, check=True, capture_output=True)

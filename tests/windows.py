@@ -26,3 +26,11 @@ for term in ('unknown', 'truecolor'):
             log = work / filename
             if log.exists():
                 print(log.read_text(encoding='utf-8', errors='replace')[-2500:])
+
+library = Path(env['HOME']) / '.vim'
+library.mkdir(exist_ok=True)
+(library / 'corporate-safe.vim').write_bytes((root / '.vimrc').read_bytes())
+subprocess.run([vim, '-es', '-n', '-i', 'NONE', '-V1', '-Nu', root / 'docs/starter.vim',
+                '-S', root / 'tests/starter.vim'], cwd=work, stdin=subprocess.DEVNULL,
+               env=env, timeout=30, check=True)
+assert (work / 'starter.txt').read_text().strip() == 'passed'

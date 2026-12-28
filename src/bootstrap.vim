@@ -13,3 +13,4 @@ if has('multi_byte')
     set fileencodings=utf-8,default,latin1
 endif
 let g:corporate_safe_vim_version = '@VERSION@'
+let s:distribution_path = expand('<sfile>:p')

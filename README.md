@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.5.1-informational)
+![Version](https://img.shields.io/badge/version-2.6.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -25,13 +25,19 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.5.1/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.5.1).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.6.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.6.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
+**Choose how to install**
+
+- **One file** — Save the standalone download as your vimrc.
+- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v2.6.0/starter.vim)
+  as your personal vimrc and keep the standalone file at
+  `~/.vim/corporate-safe.vim`. Upgrade by replacing only the latter.
+  [Follow the migration and rollback steps](docs/installation.md#separate-personal-preferences).
+
 Moving from v1.9? [Follow the upgrade guide](docs/migration.md).
-Only the vimrc is needed on your workstation. The repository builds that file
-and the keyboard reference from shared source.
 
 ## Requirements
 
@@ -46,7 +52,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.5.1/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.6.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -98,6 +104,17 @@ vim --cmd "let g:corporate_safe_profile='large'" .
 
 **Private mode disables crash recovery.** It leaves existing files on disk.
 [Profile setup, overrides and per-language indentation](docs/profiles.md)
+
+## Personalise Vim
+
+Open a Python file and press `Space Uc` to draft settings for the next
+startup. Press `d` to compare with defaults or `e` to preview a snippet.
+Press `s` in the preview to save a **new file**. Merge the assignments
+into your personal vimrc and restart. Use `Space Us` to verify the result.
+
+[Five-minute guide](docs/personalisation.md) · [All preferences](docs/profiles.md)
+
+![Drafting preferences in a Python buffer](assets/preferences.png)
 
 ## Search and navigate
 

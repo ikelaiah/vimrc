@@ -16,7 +16,8 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.5.1'
+let g:corporate_safe_vim_version = '2.6.0'
+let s:distribution_path = expand('<sfile>:p')
 
 " Source: src/profiles.vim
 " Resolve startup settings before recovery directories, mappings and sessions.
@@ -4266,6 +4267,14 @@ function! s:SearchStatus() abort
     return empty(l:q) ? 'no active project search' : printf('%d (truncated: %s)', l:q.count, s:YesNo(l:q.truncated))
 endfunction
 
+function! s:CustomCount() abort
+    let l:count = len(s:initial) - 1 + (s:active_profile !=# 'default')
+    for l:style in values(s:file_styles)
+        let l:count += len(l:style)
+    endfor
+    return l:count
+endfunction
+
 function! s:ShowHealth() abort
     let l:session_file = s:CurrentSessionFile()
     let l:vim_version = printf('%d.%02d', v:version / 100, v:version % 100)
@@ -4274,6 +4283,9 @@ function! s:ShowHealth() abort
         \ '',
         \ 'Config',
         \ '  Version: ' . get(g:, 'corporate_safe_vim_version', 'unknown'),
+        \ '  Installation: ' . (get(g:, 'corporate_safe_separate_preferences', 0) ? 'separate preferences' : 'standalone'),
+        \ '  Configuration: ' . (filereadable(s:distribution_path) ? 'found' : 'missing on disk'),
+        \ '  Custom settings in editor scope: ' . s:CustomCount(),
         \ '  Startup profile: ' . s:active_profile,
         \ '  Profile warnings: ' . len(s:profile_warnings),
         \ '  Vim: ' . l:vim_version,
@@ -4351,6 +4363,15 @@ function! s:ShowHealth() abort
         \ '',
         \ ]
     let l:tips = ['Recommendations']
+    if !empty(s:PrivateWarning())
+        call add(l:tips, '  ' . s:PrivateWarning())
+    endif
+    if !empty(s:profile_warnings)
+        call add(l:tips, '  Check :CorporateSafeSettings for preference warnings.')
+    endif
+    if !filereadable(s:distribution_path)
+        call add(l:tips, '  Restore the distribution before restarting Vim.')
+    endif
     if !s:ClipboardAvailable()
         call add(l:tips, '  Use Vim registers (y and p) when no system clipboard is available.')
     endif
