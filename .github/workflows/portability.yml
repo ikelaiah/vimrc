@@ -1,6 +1,7 @@
 name: Vim portability
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -44,38 +45,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install native Vim
         run: choco install vim -y --no-progress
-      - name: Exercise a mapped drive and Windows home with spaces
-        shell: pwsh
+      - name: Map a Windows drive and prepare a home with spaces
+        timeout-minutes: 1
+        shell: cmd
         run: |
-          $vim = Get-ChildItem "$env:ProgramFiles\Vim" -Filter vim.exe -Recurse | Select-Object -First 1
-          if (!$vim) { throw "Native Vim unavailable" }
-          Write-Host $vim.FullName $vim.VersionInfo.FileVersion
-          $env:CS_PLATFORM = "native"
-          $env:SSH_CONNECTION = "192.0.2.1 22 192.0.2.2 22"
-          $env:HOME = "$env:RUNNER_TEMP\Vim Home"
-          $tree = "$env:RUNNER_TEMP\Vim Projects"
-          New-Item -Type Directory -Path $env:HOME, "$tree\Work Space" -Force
-          subst V: "$tree"
-          if ($LASTEXITCODE) { throw "Unable to map drive" }
-          try {
-            Push-Location 'V:\Work Space'
-            foreach ($term in @("unknown", "truecolor")) {
-              $env:COLORTERM = $term
-              $arguments = '-es -n -i NONE -V1vim.log -Nu "{0}\.vimrc" -S "{0}\tests\portable.vim"' -f $env:GITHUB_WORKSPACE
-              $process = Start-Process -FilePath $vim.FullName -ArgumentList $arguments -NoNewWindow -PassThru -WorkingDirectory (Get-Location).Path
-              if (!$process.WaitForExit(30000)) {
-                $process.Kill()
-                Get-Content vim.log -Tail 60 -ErrorAction SilentlyContinue
-                throw "Vim did not finish the $term test"
-              }
-              if ($process.ExitCode -ne 0 -or !(Test-Path result.txt)) {
-                Get-Content vim.log -Tail 60 -ErrorAction SilentlyContinue
-                Get-Content errors.txt -ErrorAction SilentlyContinue
-                throw "Windows Vim checks failed"
-              }
-              Move-Item result.txt "$term.txt"
-            }
-          } finally {
-            Pop-Location
-            subst V: /D
-          }
+          mkdir "%RUNNER_TEMP%\Vim Home"
+          mkdir "%RUNNER_TEMP%\Vim Projects\Work Space"
+          subst V: "%RUNNER_TEMP%\Vim Projects"
+          dir "V:\Work Space"
+      - name: Check native Windows Vim
+        timeout-minutes: 2
+        run: python tests/windows.py
+      - name: Unmap the temporary drive
+        if: always()
+        shell: cmd
+        run: "subst V: /D"
