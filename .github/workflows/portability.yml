@@ -49,7 +49,7 @@ jobs:
         run: |
           $vim = Get-ChildItem "$env:ProgramFiles\Vim" -Filter vim.exe -Recurse | Select-Object -First 1
           if (!$vim) { throw "Native Vim unavailable" }
-          & $vim.FullName --version
+          Write-Host $vim.FullName $vim.VersionInfo.FileVersion
           $env:CS_PLATFORM = "native"
           $env:SSH_CONNECTION = "192.0.2.1 22 192.0.2.2 22"
           $env:HOME = "$env:RUNNER_TEMP\Vim Home"
@@ -61,8 +61,15 @@ jobs:
             Push-Location 'V:\Work Space'
             foreach ($term in @("unknown", "truecolor")) {
               $env:COLORTERM = $term
-              & $vim.FullName -Nu "$env:GITHUB_WORKSPACE\.vimrc" -i NONE -es -V1 -S "$env:GITHUB_WORKSPACE\tests\portable.vim"
-              if ($LASTEXITCODE -ne 0 -or !(Test-Path result.txt)) {
+              $arguments = '-es -n -i NONE -V1vim.log -Nu "{0}\.vimrc" -S "{0}\tests\portable.vim"' -f $env:GITHUB_WORKSPACE
+              $process = Start-Process -FilePath $vim.FullName -ArgumentList $arguments -NoNewWindow -PassThru -WorkingDirectory (Get-Location).Path
+              if (!$process.WaitForExit(30000)) {
+                $process.Kill()
+                Get-Content vim.log -Tail 60 -ErrorAction SilentlyContinue
+                throw "Vim did not finish the $term test"
+              }
+              if ($process.ExitCode -ne 0 -or !(Test-Path result.txt)) {
+                Get-Content vim.log -Tail 60 -ErrorAction SilentlyContinue
                 Get-Content errors.txt -ErrorAction SilentlyContinue
                 throw "Windows Vim checks failed"
               }
