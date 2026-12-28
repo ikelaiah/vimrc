@@ -76,6 +76,9 @@ call assert_equal(file, expand('%:t'))
 CorporateSafeHealth
 let report = join(getline(1,'$'))
 call assert_match('Recommendations', report)
+call assert_match('Replacement input budget (bytes): 16777216', report)
+call assert_match('Search history entries: 1', report)
+call assert_match('Cached picker files:', report)
 call assert_match('Truecolor requested: ' . (requested ? 'yes' : 'no'), report)
 if requested && !enabled
     call assert_match('Vim could not enable RGB', report)

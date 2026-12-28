@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-28
+
+- Limit retained replacement snapshots to 16 MiB by default. Create target buffers only after confirmation.
+- Preserve undo history, UTF-8 BOM, CRLF and missing final newlines. Skip mixed endings and unsupported encodings.
+- Check stale search previews and centre long Unicode lines around matches.
+- Report counts, limits and cache status in `:CorporateSafeHealth`. See the search guide for recovery steps.
+- Run smoke checks on pull requests and main, isolate merge checks by commit and publish benchmark timings in CI summaries.
+
 ## [2.3.0] - 2026-12-28
 
 - Find literal text with `Space rg`, including single-line Visual selections. Existing regex and whole-word search remain available.

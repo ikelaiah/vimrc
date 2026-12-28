@@ -40,14 +40,19 @@ lcd other
 CorporateSafeRepeat
 call assert_equal(id, getqflist({'id':1}).id)
 lcd ..
-call writefile([repeat('é', 900) . 'marker'], 'special [x] #.txt')
-call feedkeys(" rgmarker\<CR>\<CR> rsp", 'xt')
-call assert_match('marker', getbufline(winbufnr(b:preview_id), 2)[0])
+call writefile([repeat('é', 900) . 'privateQ785'], 'special [x] #.txt')
+call feedkeys(" rgprivateQ785\<CR>\<CR> rsp", 'xt')
+call assert_match('privateQ785', getbufline(winbufnr(b:preview_id), 2)[0])
 call assert_equal(241, getmatches(b:preview_id)[0].pos1[1])
 call writefile(['changed'], 'special [x] #.txt')
 call feedkeys('pp', 'xt')
 call assert_match('Location changed', getbufline(winbufnr(b:preview_id), 2)[0])
 call feedkeys('q', 'xt')
+CorporateSafeHealth
+let health = join(getline(1,'$'))
+call assert_match('Search results: 1', health)
+call assert_notmatch('privateQ785', health)
+close
 CorporateSafeClearSearchHistory
 let windows = winnr('$')
 CorporateSafeSearchHistory
