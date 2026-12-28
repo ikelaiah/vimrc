@@ -1,6 +1,15 @@
 " Keep the original records so filtering never has to parse displayed text.
 function! s:Subsequence(label, query) abort
     let l:rest = tolower(a:label)
+    " Match separate words independently, as matchfuzzy() does.
+    if a:query =~# ' '
+        for l:word in split(a:query, ' \+')
+            if !s:Subsequence(a:label, l:word)
+                return 0
+            endif
+        endfor
+        return 1
+    endif
     for l:char in split(tolower(a:query), '\zs')
         let l:i = stridx(l:rest, l:char)
         if l:i < 0
@@ -11,8 +20,21 @@ function! s:Subsequence(label, query) abort
     return 1
 endfunction
 
+function! s:PromptFilter() abort
+    " Use a picker-local command-line mapping for the duration of input().
+    try
+        cnoremap <buffer> <Esc> <C-U><CR>
+        let l:query = input('Fuzzy filter: ')
+    finally
+        cunmap <buffer> <Esc>
+    endtry
+    if !empty(trim(l:query))
+        call s:FilterRows(l:query)
+    endif
+endfunction
+
 function! s:FilterRows(query) abort
-    if empty(a:query)
+    if empty(trim(a:query))
         let b:project_rows = b:all_rows
     elseif exists('*matchfuzzy')
         let b:project_rows = matchfuzzy(b:all_rows, a:query, {'key': 'label'})
@@ -96,6 +118,21 @@ function! s:Focus() abort
         setlocal nonumber norelativenumber nolist nocursorline signcolumn=no foldcolumn=0 colorcolumn=
     endif
 endfunction
+
+" Splits copy display options but do not copy window variables.
+function! s:RestoreSplitGuides() abort
+    let l:prior = getwinvar(winnr('#'), 'focus_options', [])
+    if !empty(l:prior) && !exists('w:focus_options')
+        let w:focus_options = l:prior
+        call s:Focus()
+    endif
+endfunction
+
+augroup CorporateSafeFocus
+    autocmd!
+    autocmd WinNew * call s:RestoreSplitGuides()
+    autocmd BufLeave * if exists('w:focus_options') | call s:Focus() | endif
+augroup END
 
 command! CorporateSafePalette call <SID>Palette(0)
 command! CorporateSafeDashboard call <SID>Palette(1)

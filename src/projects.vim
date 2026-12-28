@@ -56,7 +56,8 @@ function! s:ProjectList(title, rows) abort
     let b:list_title = a:title
     let b:all_rows = a:rows
     call s:FilterRows('')
-    nnoremap <silent> <buffer> f :call <SID>FilterRows(input('Fuzzy filter: '))<CR>
+    nnoremap <silent> <buffer> f :call <SID>PromptFilter()<CR>
+    nnoremap <silent> <buffer> <Esc> :close<CR>
     nnoremap <silent> <buffer> r :call <SID>FilterRows('')<CR>
     nnoremap <silent> <buffer> q :close<CR>
     nnoremap <silent> <buffer> <CR> :call <SID>OpenProjectRow()<CR>
