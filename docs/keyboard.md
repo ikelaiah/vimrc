@@ -28,6 +28,8 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
+| `Space rr` | Preview literal replacements |
+| `Space rw` | Replace whole word under cursor |
 | `Space rg` | Search literal text |
 | `Space rg` | Search selected text (Visual) |
 | `Space rs` | Browse search matches |

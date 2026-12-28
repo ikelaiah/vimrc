@@ -14,6 +14,8 @@
 ?	nnoremap <leader>r? :call <SID>ShowHelp('r')<CR>	Search tools
 
 ## r Search tools
+r	nnoremap <leader>rr :CorporateSafeReplace<CR>	Preview literal replacements
+r	nnoremap <leader>rw :CorporateSafeReplaceWord<CR>	Replace whole word under cursor
 r	nnoremap <leader>rg :CorporateSafeLiteral<CR>	Search literal text
 r	vnoremap <leader>rg :<C-U>call <SID>VisualLiteral()<CR>	Search selected text
 r	nnoremap <leader>rs :CorporateSafeResults<CR>	Browse search matches
