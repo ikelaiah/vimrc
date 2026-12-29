@@ -99,3 +99,72 @@ function! s:Dependencies(path) abort
 endfunction
 
 command! CorporateSafeDependencies call <SID>Dependencies(expand('%:p'))
+
+" Keep the source statement as the primary location, including unknowns.
+function! s:Architecture() abort
+    let l:index = s:SymbolIndex(0)
+    let l:map = s:ModuleMap(l:index)
+    let l:rows = []
+    let l:counts = {'local': 0, 'possible': 0, 'ambiguous': 0, 'unresolved': 0}
+    let l:partial = l:index.limited
+    let l:limit = max([1, get(g:, 'corporate_safe_symbol_limit', 5000)])
+    for l:file in l:index.files
+        let l:ext = tolower(fnamemodify(l:file, ':e'))
+        let l:n = 0
+        for l:line in s:AnalysisLines(l:file)
+            let l:n += 1
+            if strlen(l:line) > 4096 || s:LegacyIsCommentLine(l:line)
+                continue
+            endif
+            let l:name = s:ImportName(l:line, l:ext)
+            if empty(l:name)
+                continue
+            endif
+            if len(l:rows) >= l:limit
+                let l:partial = 1
+                break
+            endif
+            let l:paths = s:ResolveModule(l:map, l:file, l:ext, l:name)
+            let l:kind = empty(l:paths) ? 'unresolved' : len(l:paths) > 1 ? 'ambiguous' : 'possible'
+            let l:destination = l:name
+            if len(l:paths) == 1
+                let l:destination = fnamemodify(l:paths[0], ':.')
+                if l:name =~# '^\.\.\=/' || (l:ext ==# 'py' && l:name !~# '^\.'
+                            \ && s:SlashPath(fnamemodify(l:paths[0], ':r')) ==# s:ProjectRoot() . '/' . tr(l:name, '.', '/'))
+                    let l:kind = 'local'
+                endif
+            endif
+            let l:counts[l:kind] += 1
+            let l:row = s:SourceRow(l:file, l:line, l:n, l:name, l:kind)
+            let l:row.label = printf('[%s] %s:%d -> %s', l:kind, fnamemodify(l:file, ':.'), l:n, l:destination)
+            call add(l:rows, l:row)
+        endfor
+        if len(l:rows) >= l:limit
+            let l:partial = 1
+            break
+        endif
+    endfor
+    let l:title = printf('Architecture%s  %d local  %d possible  %d ambiguous  %d unresolved',
+                \ l:partial ? ' [partial]' : '', l:counts.local, l:counts.possible, l:counts.ambiguous, l:counts.unresolved)
+    call s:ProjectList(l:title, l:rows)
+endfunction
+
+function! s:Guide() abort
+    let l:steps = [
+                \ ['Read documentation and build files', 'CorporateSafeOverview'],
+                \ ['Explore the directory layout', 'CorporateSafeProjectTree'],
+                \ ['Find possible entry points', 'CorporateSafeEntryPoints'],
+                \ ['Browse definitions', 'CorporateSafeSymbols'],
+                \ ['Inspect import statements', 'CorporateSafeArchitecture'],
+                \ ['Trace calls for the current name', 'CorporateSafeHierarchy'],
+                \ ['Locate related tests for this file', 'CorporateSafeTests'],
+                \ ['Review TODO and FIXME comments', 'CorporateSafeTodos']]
+    let l:rows = []
+    for [l:label, l:action] in l:steps
+        call add(l:rows, {'label': printf('%d  %s', len(l:rows) + 1, l:label), 'action': l:action})
+    endfor
+    call s:ProjectList('Explore this repository   Space Pg reopens', l:rows)
+endfunction
+
+command! CorporateSafeArchitecture call <SID>Architecture()
+command! CorporateSafeGuide call <SID>Guide()
