@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-29
+
+- Review saved maintenance notes with Space Im or from the exploration workspace. Filter, preview and inspect source while retaining the queue.
+- Mark notes reviewed with x and toggle pending-only with u. Closing discards the marks. No source edits or quickfix changes are required.
+- Follow the inactive customer walkthrough in docs/maintenance.md to trace code, SQL and test coverage.
+
 ## [3.1.0] - 2026-12-29
 
 - Explore SQL definitions, reads, writes and calls with Space Iq. Trace a name with Space IQ or :CorporateSafeSQL dbo.customers.
