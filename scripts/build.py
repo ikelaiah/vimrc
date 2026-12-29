@@ -101,7 +101,7 @@ def package():
     starter.write_bytes((ROOT / 'docs/starter.vim').read_bytes())
     archive = dist / f'corporate-safe-vim-{VERSION}.zip'
     files = [ROOT / name for name in ('.vimrc', 'README.md', 'LICENSE', 'CHANGELOG.md', 'VERSION')]
-    for pattern in ('docs/*.md', 'docs/starter.vim', 'assets/*.png', 'assets/*.svg', 'demo/example.py'):
+    for pattern in ('docs/*.md', 'docs/starter.vim', 'assets/*.png', 'assets/*.svg', 'demo/example.py', 'demo/legacy-app/**/*.py', 'demo/legacy-app/**/*.sql', 'demo/legacy-app/README.md'):
         files.extend(sorted(ROOT.glob(pattern)))
     with ZipFile(archive, 'w') as output:
         for path in files:

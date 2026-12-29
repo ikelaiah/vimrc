@@ -51,12 +51,21 @@ function! s:FilterRows(query) abort
     if exists('b:scan') && !b:scan.done
         let l:hint = 'm more  ' . l:hint
     endif
+    if winwidth(0) < 80
+        let l:hint = b:file_list ? 'f filter  p preview  Enter open  q quit' : 'f filter  Enter choose  q quit'
+        if exists('b:scan') && !b:scan.done
+            let l:hint = 'm more  ' . l:hint
+        endif
+    endif
     let l:hint = get(b:, "analysis_hint", l:hint)
     let l:empty = 'No matches. Press r to reset.'
     if exists('b:scan') && !b:scan.done
         let l:empty = 'No matches yet. Press m to scan more files.'
     endif
     let l:labels = map(copy(b:project_rows), 'v:val.label')
+    if get(g:, 'corporate_safe_ascii', 0)
+        call map(l:labels, 'substitute(v:val, "[^ -~]", "?", "g")')
+    endif
     call setline(1, [b:list_title . ' (' . len(l:labels) . ')', l:hint]
                 \ + (empty(l:labels) ? [l:empty] : l:labels))
     setlocal nomodifiable nomodified
@@ -139,6 +148,7 @@ function! s:Palette(dashboard) abort
     call add(l:items, ['Architecture evidence', 'CorporateSafeArchitecture'])
     let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
     if a:dashboard
+        let l:title = &columns < 80 ? 'Project: ' . fnamemodify(s:ProjectRoot(), ':t') : l:title
         let l:title .= printf('   Buffers %d   Favourites %d', len(getbufinfo({'buflisted': 1})), len(s:Pins().paths))
         call extend(l:items, [['Search project', 'CorporateSafeDashboardSearch'],
                     \ ['Health', 'CorporateSafeHealth'], ['Keyboard shortcuts', 'CorporateSafeShortcuts']])

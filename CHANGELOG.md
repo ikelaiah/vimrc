@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-29
+
+- Open the guided tour with Space Pg. Use Space Po, Pe and Pt in the project shortcut group for landmarks, entry points and paths.
+- Inspect repository import evidence with Space Px. Results are textual clues and may be partial.
+- Try the legacy application walkthrough in docs/learning-a-codebase.md. Includes compact picker controls and optional ASCII labels.
+
 ## [2.8.1] - 2026-12-29
 
 - Escape cancels replacement prompts. Empty input followed by Enter explicitly previews deletion.
