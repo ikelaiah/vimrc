@@ -26,6 +26,8 @@ U	nnoremap <leader>Us :CorporateSafeSettings<CR>	Inspect active settings
 U	nnoremap <leader>Ui :CorporateSafeIndent<CR>	Set indent width for this buffer
 
 ## I Code investigation
+I	nnoremap <leader>Iq :CorporateSafeSQL<CR>	Explore SQL definitions and usage
+I	nnoremap <leader>IQ :CorporateSafeSQLHere<CR>	Trace SQL name under cursor
 I	nnoremap <leader>Ih :CorporateSafeInvestigationHistory<CR>	Open investigation history
 I	nnoremap <leader>Ib :CorporateSafeInvestigationBack<CR>	Previous investigation
 I	nnoremap <leader>In :CorporateSafeInvestigationNext<CR>	Next investigation

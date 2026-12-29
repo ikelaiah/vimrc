@@ -7,6 +7,7 @@ function! s:WorkspaceActions() abort
                 \ ['Overview', 'CorporateSafeOverview'],
                 \ ['File picker', 'CorporateSafeFiles'],
                 \ ['Architecture', 'CorporateSafeArchitecture'],
+                \ ['Explore SQL usage', 'CorporateSafeSQL'],
                 \ ['Project symbols', 'CorporateSafeSymbols'],
                 \ ['File outline', 'CorporateSafeOutlinePicker'],
                 \ ['File dependencies', 'CorporateSafeDependencies'],
