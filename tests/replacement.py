@@ -72,6 +72,56 @@ qa!
         assert (Path(tmp) / 'outside.txt').read_text() == 'cat'
 
     run(r"""
+call feedkeys(" rrcat\<CR>dog\<CR>\<CR>n", 'xt')
+call assert_false(&wrap)
+vertical resize 24
+call feedkeys("jx", 'xt')
+call assert_match('2 replacements in 1 file', getline(3))
+call assert_match('^\[-\] 2/5', getline(5))
+call feedkeys("jxc", 'xt')
+call assert_match('> \+1  cat cat', getline('.'))
+call assert_match('cats bobcat', join(getline(1,'$')))
+call feedkeys("q", 'xt')
+call assert_match('0 replacements', getline(3))
+call feedkeys("jx]f", 'xt')
+call assert_match('b.txt', getline('.'))
+call feedkeys("[f", 'xt')
+call assert_match('a ü.txt', getline('.'))
+call feedkeys("]fjx", 'xt')
+call assert_match('3 replacements in 2 files', getline(3))
+call assert_false(bufloaded('b.txt'))
+call feedkeys("AAPPLY\<CR>", 'xt')
+call assert_match('3 replacements in buffers', getline(1))
+call assert_equal(['cat cat', 'dogs bobdog', 'cat'], getbufline(original, 1, '$'))
+call assert_equal(['dog', 'cat'], getbufline('b.txt', 1, '$'))
+call assert_false(bufloaded('c.txt'))
+call feedkeys("5G\<CR>", 'xt')
+call assert_equal(original, bufnr('%'))
+call assert_equal(2, line('.'))
+undo
+call assert_equal('cats bobcat', getline(2))
+close
+call feedkeys("6G\<CR>", 'xt')
+call assert_equal('dog', getline(1))
+undo
+call assert_equal(['cat', 'cat'], getline(1, '$'))
+""")
+    for name, data in files.items():
+        assert (project / name).read_bytes() == data
+    run(r"""
+call feedkeys(" rwkitten\<CR>\<CR>njx", 'xt')
+call assert_match('2 replacements in 1 file', getline(3))
+call feedkeys(" ", 'xt')
+call assert_match('3 replacements in 1 file', getline(3))
+call feedkeys(" x", 'xt')
+call assert_match('2 replacements in 1 file', getline(3))
+call writefile(['new disk contents'], 'a ü.txt')
+call feedkeys("AAPPLY\<CR>", 'xt')
+call assert_match('0 replacements', getline(1))
+call assert_match('file changed since preview', join(getline(1, '$')))
+call assert_false(getbufvar(original, '&modified'))
+""")
+    run(r"""
 call feedkeys(" rrcat\<CR>dog\<CR>\<CR>", 'xt')
 call assert_match('8 replacements in 3 files', getline(3))
 call assert_match('+ dog dog', getline(7))
@@ -184,12 +234,14 @@ call assert_equal('cat older', getline(1))
 """)
     (project / 'bom [1] #.dat').write_bytes(b'\xef\xbb\xbfcat\n')
     (project / 'mixed.dat').write_bytes(b'cat\r\ncat\n')
+    (project / 'blank-mixed.dat').write_bytes(b'cat\r\n\ncat\r\n')
     (project / 'latin.dat').write_bytes(b'cat \xe9\n')
     run(r"""
 call call(sid . 'ReplacePlan', ['cat','dog','*.dat',0])
-call assert_match('mixed line endings', join(getline(1,'$')))
+call assert_match('blank-mixed.dat.*mixed line endings', join(getline(1,'$')))
+call assert_equal(2, len(filter(getline(1,'$'), 'v:val =~# "mixed line endings"')))
 call feedkeys("AAPPLY\<CR>", 'xt')
-call assert_match('1 replacements', getline(1))
+call assert_match('1 replacement', getline(1))
 call assert_match('Skipped: .*latin.dat', join(getline(1,'$')))
 close
 call call(sid . 'ReplacePlan', ['cat','dog','[bc].txt',0])

@@ -15,7 +15,9 @@ function! s:ReplaceSnapshot(path) abort
         throw 'binary data'
     endif
     " Avoid normalizing mixed line endings on a later explicit :write.
-    if match(l:raw, "\r$") >= 0 && match(l:raw, '[^\r]$') >= 0
+    " In binary mode the last item is the unterminated tail or an empty
+    " sentinel. Only earlier items represent lines with actual terminators.
+    if match(l:raw, "\r$") >= 0 && match(l:raw[:-2], '\%(^\|[^\r]\)$') >= 0
         throw 'mixed line endings'
     endif
     return l:raw
@@ -89,7 +91,7 @@ function! s:PlanFile(path, pattern, replacement, remaining, buffers) abort
             let l:pos = l:end
         endwhile
         call add(l:pieces, strpart(l:line, l:pos))
-        let l:changes[l:i] = join(l:pieces, a:replacement)
+        let l:changes[l:i] = {'text': join(l:pieces, a:replacement), 'hits': len(l:pieces) - 1, 'enabled': 1}
         let l:i = match(l:before, a:pattern, l:i + 1)
     endwhile
     return {'path': a:path, 'key': l:key, 'buf': l:buf, 'raw': l:raw, 'changes': l:changes,
@@ -152,9 +154,16 @@ function! s:ReplacePlan(text, replacement, glob, word) abort
         return
     endif
     botright new
-    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nomodeline undolevels=-1
+    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nomodeline nowrap undolevels=-1
     let b:plan = {'files': l:files, 'skips': l:skips, 'find': a:text, 'replacement': a:replacement}
     nnoremap <silent> <nowait> <buffer> <Space> :call <SID>SelectChanges(-1)<CR>
+    " Buffered keystrokes can otherwise resolve to the global save/close mappings.
+    nnoremap <silent> <buffer> <Space>x :call <SID>SelectChanges(-1)<Bar>call <SID>SelectChanges(-2)<CR>
+    nnoremap <silent> <buffer> <Space>c :call <SID>SelectChanges(-1)<Bar>call <SID>ReviewContext()<CR>
+    nnoremap <silent> <buffer> x :call <SID>SelectChanges(-2)<CR>
+    nnoremap <silent> <buffer> c :call <SID>ReviewContext()<CR>
+    nnoremap <silent> <buffer> ]f :call <SID>ReviewFile(1)<CR>
+    nnoremap <silent> <buffer> [f :call <SID>ReviewFile(0)<CR>
     nnoremap <silent> <buffer> a :call <SID>SelectChanges(1)<CR>
     nnoremap <silent> <buffer> n :call <SID>SelectChanges(0)<CR>
     nnoremap <silent> <buffer> A :call <SID>ApplyChanges()<CR>
@@ -165,50 +174,118 @@ function! s:ReplacePlan(text, replacement, glob, word) abort
 endfunction
 
 function! s:RenderChanges() abort
-    let l:line = line('.')
+    let b:plan.ready = 0
+    let l:view = winsaveview()
     let l:lines = ['Replace ' . string(b:plan.find) . ' with ' . string(b:plan.replacement),
-                \ 'Space toggle file   a all   n none   A review and apply   q cancel', '', '']
+                \ 'Space file   x line   c context   [f/]f files   a all   n none   A apply   q cancel', '', '']
     let l:count = 0
     let l:files = 0
     let b:owners = {}
+    let b:headers = []
     for l:file in b:plan.files
         let l:first = len(l:lines) + 1
-        call add(l:lines, printf('[%s] %s   %d matches', l:file.selected ? 'x' : ' ', l:file.path, l:file.count))
+        call add(b:headers, l:first)
+        let b:owners[l:first] = [l:file, '']
+        call add(l:lines, '')
+        let l:file.selected = 0
         for l:key in sort(keys(l:file.changes), 'n')
             let l:i = str2nr(l:key)
-            call add(l:lines, printf('%6d - %s', l:i + 1, substitute(l:file.raw[l:i], "\r$", '', '')))
-            call add(l:lines, printf('%6d + %s', l:i + 1, l:file.changes[l:key]))
+            let l:change = l:file.changes[l:key]
+            let l:mark = l:change.enabled ? '[x]' : '[ ]'
+            let l:file.selected += l:change.enabled ? l:change.hits : 0
+            let b:owners[len(l:lines) + 1] = [l:file, l:key]
+            let b:owners[len(l:lines) + 2] = [l:file, l:key]
+            call add(l:lines, printf('%s %6d - %s', l:mark, l:i + 1, substitute(l:file.raw[l:i], "\r$", '', '')))
+            call add(l:lines, printf('%s %6d + %s', l:mark, l:i + 1, l:change.text))
         endfor
-        for l:n in range(l:first, len(l:lines))
-            let b:owners[l:n] = l:file
-        endfor
+        let l:mark = !l:file.selected ? ' ' : l:file.selected == l:file.count ? 'x' : '-'
+        let l:lines[l:first - 1] = printf('[%s] %d/%d   %s', l:mark, l:file.selected, l:file.count, l:file.path)
         if l:file.selected
-            let l:count += l:file.count
+            let l:count += l:file.selected
             let l:files += 1
         endif
     endfor
-    let b:plan.summary = printf('%d replacements in %d files', l:count, l:files)
+    let b:plan.summary = printf('%d replacement%s in %d file%s', l:count, l:count == 1 ? '' : 's',
+                \ l:files, l:files == 1 ? '' : 's')
     let l:lines[2] = b:plan.summary . ' selected'
     call extend(l:lines, map(copy(b:plan.skips), '"Skipped: " . v:val'))
     setlocal modifiable
     call setline(1, l:lines)
     setlocal nomodifiable nomodified
-    call cursor(l:line, 1)
+    call winrestview(l:view)
+    let b:plan.ready = 1
 endfunction
 
 function! s:SelectChanges(value) abort
-    if a:value == -1
-        let l:file = get(b:owners, line('.'), {})
-        if empty(l:file)
+    let l:files = b:plan.files
+    let l:value = a:value
+    if l:value < 0
+        if !has_key(b:owners, line('.'))
             return
         endif
-        let l:file.selected = !l:file.selected
-    else
-        for l:file in b:plan.files
-            let l:file.selected = a:value
-        endfor
+        let [l:file, l:key] = b:owners[line('.')]
+        if l:value == -2
+            if empty(l:key)
+                echo 'Choose a minus or plus line'
+                return
+            endif
+            let b:plan.ready = 0
+            let l:file.changes[l:key].enabled = !l:file.changes[l:key].enabled
+            call s:RenderChanges()
+            return
+        endif
+        let l:files = [l:file]
+        let l:value = l:file.selected != l:file.count
     endif
+    let b:plan.ready = 0
+    for l:file in l:files
+        for l:change in values(l:file.changes)
+            let l:change.enabled = l:value
+        endfor
+    endfor
     call s:RenderChanges()
+endfunction
+
+function! s:ReviewFile(forward) abort
+    let l:headers = copy(b:headers)
+    for l:n in (a:forward ? l:headers : reverse(l:headers))
+        if a:forward ? l:n > line('.') : l:n < line('.')
+            call cursor(l:n, 1)
+            return
+        endif
+    endfor
+endfunction
+
+function! s:ReviewContext() abort
+    if !has_key(b:owners, line('.'))
+        return
+    endif
+    let [l:file, l:key] = b:owners[line('.')]
+    let l:i = empty(l:key) ? str2nr(sort(keys(l:file.changes), 'n')[0]) : str2nr(l:key)
+    let l:lines = [l:file.path, 'Original snapshot   > current line   q return', '']
+    let l:last = len(l:file.raw) - 1 - empty(l:file.raw[-1])
+    for l:n in range(max([0, l:i - 3]), min([l:last, l:i + 3]))
+        call add(l:lines, printf('%s %6d  %s', l:n == l:i ? '>' : ' ', l:n + 1,
+                    \ substitute(l:file.raw[l:n], "\r$", '', '')))
+    endfor
+    call s:ShowLegacyScratch('Corporate-Safe-Replacement-Context', l:lines)
+    call cursor(4 + min([3, l:i]), 1)
+endfunction
+
+function! s:ReviewChangedBuffer() abort
+    let l:target = get(b:changed_targets, line('.'), {})
+    if empty(l:target)
+        echo 'Choose a Changed row'
+        return
+    endif
+    if !bufloaded(l:target.buf) || s:NormalizePath(bufname(l:target.buf)) !=# l:target.key
+        echo 'Changed buffer was closed or renamed'
+        return
+    endif
+    split
+    execute 'buffer ' . l:target.buf
+    call cursor(l:target.line, 1)
+    normal! zv
 endfunction
 
 function! s:ApplyFile(file) abort
@@ -242,8 +319,12 @@ function! s:ApplyFile(file) abort
     if getbufvar(l:b, '&undolevels') < 0 || &g:undolevels < 0
         throw 'undo disabled'
     endif
-    for [l:i, l:text] in items(a:file.changes)
-        let l:lines[l:i] = l:text
+    let l:first = len(l:lines)
+    for [l:i, l:change] in items(a:file.changes)
+        if l:change.enabled
+            let l:lines[l:i] = l:change.text
+            let l:first = min([l:first, str2nr(l:i) + 1])
+        endif
     endfor
     if !getbufvar(l:b, '&endofline') && !empty(a:file.raw[-1])
         call setbufvar(l:b, '&fixendofline', 0)
@@ -253,9 +334,14 @@ function! s:ApplyFile(file) abort
     if setbufline(l:b, 1, l:lines)
         throw 'buffer update failed'
     endif
+    return {'buf': l:b, 'key': a:file.key, 'line': l:first}
 endfunction
 
 function! s:ApplyChanges() abort
+    if !b:plan.ready
+        echom 'Review interrupted. Close and preview again.'
+        return
+    endif
     let l:plan = b:plan
     let l:selected = filter(copy(l:plan.files), 'v:val.selected')
     if empty(l:selected)
@@ -270,16 +356,17 @@ function! s:ApplyChanges() abort
     let l:changed = 0
     let l:stopped = 0
     let l:completed = 0
+    let b:changed_targets = {}
     for l:file in l:selected
         if l:stopped
             call add(l:report, 'Not attempted: ' . l:file.path)
             continue
         endif
         try
-            call s:ApplyFile(l:file)
+            let b:changed_targets[len(l:report) + 5] = s:ApplyFile(l:file)
             let l:completed += 1
-            let l:changed += l:file.count
-            call add(l:report, printf('Changed: %s (%d)', l:file.path, l:file.count))
+            let l:changed += l:file.selected
+            call add(l:report, printf('Changed: %s (%d)', l:file.path, l:file.selected))
         catch /^Vim:Interrupt$/
             let l:stopped = 1
             call add(l:report, 'Interrupted, inspect: ' . l:file.path)
@@ -287,15 +374,16 @@ function! s:ApplyChanges() abort
             call add(l:report, 'Skipped: ' . l:file.path . ' — ' . v:exception)
         endtry
     endfor
-    unlet b:plan b:owners
-    for l:key in ['<Space>', 'a', 'n', 'A']
+    unlet b:plan b:owners b:headers
+    for l:key in ['<Space>x', '<Space>c', '<Space>', 'a', 'n', 'A', 'x', 'c', '[f', ']f']
         execute 'nunmap <buffer> ' . l:key
     endfor
+    nnoremap <silent> <buffer> <CR> :call <SID>ReviewChangedBuffer()<CR>
     setlocal modifiable
     silent %delete _
-    call setline(1, [printf('%d replacements in buffers. No files written.', l:changed),
+    call setline(1, [printf('%d replacement%s in buffers. No files written.', l:changed, l:changed == 1 ? '' : 's'),
                 \ printf('%d of %d selected files completed%s', l:completed, len(l:selected), l:stopped ? ' (interrupted)' : ''),
-                \ 'q close   Space bb review buffers   u undo in each buffer', ''] + l:report)
+                \ 'Enter review changed buffer   u undo there   q close report', ''] + l:report)
     setlocal nomodifiable nomodified
     normal! gg
 endfunction

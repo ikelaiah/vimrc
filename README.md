@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.7.0-informational)
+![Version](https://img.shields.io/badge/version-2.8.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -15,7 +15,7 @@
 
 **Plugin-free Vim for locked-down workstations**
 
-Explore a project, search across files and trace unfamiliar code with one
+Learn a new repository, trace calls in legacy code and review changes across files with one
 `.vimrc`. No plugin manager, Python, Node.js, ripgrep or ctags required.
 Git shortcuts use an installed Git executable only when invoked.
 
@@ -25,14 +25,14 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.7.0/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.7.0).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.8.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.8.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 **Choose how to install**
 
 - **One file** — Save the standalone download as your vimrc.
-- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v2.7.0/starter.vim)
+- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v2.8.0/starter.vim)
   as your personal vimrc and keep the standalone file at
   `~/.vim/corporate-safe.vim`. Upgrade by replacing only the latter.
   [Follow the migration and rollback steps](docs/installation.md#separate-personal-preferences).
@@ -52,7 +52,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.7.0/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.8.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -142,8 +142,14 @@ to browse matches, then `p` to preview context or `f` to filter. Use
 
 Press `Space rr` to preview a case-sensitive replacement, or `Space rw`
 for the whole word under the cursor. Choose a narrow glob under the startup
-project root. Press Space to toggle files, then `A` and type `APPLY`
-to confirm. **Edits stay in Vim buffers until you save them.**
+project root. Press `n` to clear the selection, `c` to see the original
+context and `x` to select a line. All matches on that line change together.
+Press `A` and type `APPLY` to confirm. **Edits stay in Vim buffers until you save them.**
+In the report, press Enter on a changed file to review it in a split.
+Use `u` there to undo that file's changes before further editing.
+
+![Selecting individual lines in a project replacement preview](assets/replacement.png)
+
 The default preview budget is 16 MiB of matching input files.
 [Review changes, undo and configure limits](docs/search.md).
 
