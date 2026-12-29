@@ -34,6 +34,7 @@ function! s:PromptFilter() abort
 endfunction
 
 function! s:FilterRows(query) abort
+    let b:picker_query = a:query
     if empty(trim(a:query))
         let b:project_rows = b:all_rows
     elseif exists('*matchfuzzy')
@@ -47,10 +48,17 @@ function! s:FilterRows(query) abort
     if get(b:, 'file_list', 0)
         let l:hint = 'f filter  r reset  p preview  v/s split  t tab  Enter open  q close'
     endif
+    if exists('b:scan') && !b:scan.done
+        let l:hint = 'm more  ' . l:hint
+    endif
     let l:hint = get(b:, "analysis_hint", l:hint)
+    let l:empty = 'No matches. Press r to reset.'
+    if exists('b:scan') && !b:scan.done
+        let l:empty = 'No matches yet. Press m to scan more files.'
+    endif
     let l:labels = map(copy(b:project_rows), 'v:val.label')
     call setline(1, [b:list_title . ' (' . len(l:labels) . ')', l:hint]
-                \ + (empty(l:labels) ? ['No matches. Press r to reset.'] : l:labels))
+                \ + (empty(l:labels) ? [l:empty] : l:labels))
     setlocal nomodifiable nomodified
     call cursor(3, 1)
     call s:UpdatePreview()

@@ -4,7 +4,7 @@ let s:profile_names = ['default', 'large', 'private', 'terminal']
 let s:profiles = {
             \ 'default': ['Standard editing and recovery', {}],
             \ 'large': ['Bound project scans and disable deep :find',
-            \   {'deep_find': 0, 'search_limit': 500, 'picker_limit': 2000,
+            \   {'deep_find': 0, 'search_limit': 500, 'picker_limit': 2000, 'picker_batch_size': 200,
             \    'symbol_file_limit': 500, 'symbol_limit': 2000}],
             \ 'private': ['Disable local state and automatic clipboard sharing',
             \   {'no_local_state': 1, 'auto_sessions': 0, 'auto_clipboard': 0,
@@ -52,11 +52,12 @@ let s:pref_specs = [
             \ ['deep_find', 'Deep find', 1, [0, 1]],
             \ ['no_local_state', 'Disable local state', 0, [0, 1]],
             \ ['auto_clipboard', 'Automatic clipboard', 0, [0, 1]],
+            \ ['picker_batch_size', 'Picker batch size', 0, [0, 100000]],
             \ ['indent', 'Indent width', 'inherit', [1, 16]],
             \ ['expandtab', 'Expand tabs', 'inherit', [0, 1]],
             \ ['wrap', 'Wrap lines', 'inherit', [0, 1]],
             \ ['column', 'Guide column', 'inherit', [0, 999]]]
-let s:global_count = 9
+let s:global_count = 10
 let s:initial = {}
 for s:spec in s:pref_specs[1 : s:global_count - 1]
     let s:key = 'corporate_safe_' . s:spec[0]
@@ -204,6 +205,7 @@ function! s:SettingsReport() abort
                 \ 'Local state disabled: ' . s:YesNo(g:corporate_safe_no_local_state),
                 \ 'Automatic sessions requested: ' . s:YesNo(g:corporate_safe_auto_sessions),
                 \ 'Search limit: ' . get(g:, 'corporate_safe_search_limit', 0),
+                \ 'Picker batch size: ' . get(g:, 'corporate_safe_picker_batch_size', 0),
                 \ 'Picker limit: ' . get(g:, 'corporate_safe_picker_limit', 0),
                 \ 'Analysis file limit: ' . get(g:, 'corporate_safe_symbol_file_limit', 2000),
                 \ 'Symbol limit: ' . get(g:, 'corporate_safe_symbol_limit', 5000),

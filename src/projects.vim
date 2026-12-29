@@ -58,8 +58,8 @@ function! s:OpenProjectRow(...) abort
     normal! zv
 endfunction
 
-function! s:ProjectList(title, rows) abort
-    if empty(a:rows)
+function! s:ProjectList(title, rows, ...) abort
+    if empty(a:rows) && !a:0
         echom a:title . ': no entries'
         return
     endif
@@ -69,7 +69,12 @@ function! s:ProjectList(title, rows) abort
     let b:picker_origin = l:origin
     let b:list_title = a:title
     let b:all_rows = a:rows
-    let b:file_list = has_key(a:rows[0], 'path')
+    if a:0
+        let b:scan = a:1
+        let b:discovery_list = 1
+        nnoremap <silent> <buffer> m :call <SID>MoreFiles()<CR>
+    endif
+    let b:file_list = a:0 || has_key(a:rows[0], 'path')
     call s:FilterRows('')
     nnoremap <silent> <buffer> f :call <SID>PromptFilter()<CR>
     nnoremap <silent> <buffer> <Esc> :close<CR>
@@ -83,13 +88,18 @@ function! s:ProjectList(title, rows) abort
 endfunction
 
 let s:picker_cache = {}
+let s:picker_generation = 0
+function! s:InvalidatePicker() abort
+    let s:picker_cache = {}
+    let s:picker_generation += 1
+endfunction
 augroup CorporateSafePicker
     autocmd!
-    autocmd BufWritePost * let s:picker_cache = {}
+    autocmd BufWritePost * call s:InvalidatePicker()
 augroup END
 
 function! s:RefreshFiles() abort
-    let s:picker_cache = {}
+    call s:InvalidatePicker()
     if get(b:, 'discovery_list', 0)
         call s:HidePreview()
         close
@@ -117,10 +127,21 @@ function! s:ProjectFiles(root, summary) abort
     let l:skip = get(g:, 'corporate_safe_picker_exclude', [])
     let l:max = get(g:, 'corporate_safe_picker_limit', 0)
     let l:ttl = get(g:, 'corporate_safe_picker_cache_seconds', 30)
-    let l:key = string([a:root, l:glob, l:skip, l:max, &wildignore, &wildignorecase, &suffixes])
+    let l:batch = a:summary ? 0 : get(g:, 'corporate_safe_picker_batch_size', 0)
+    if type(l:batch) != v:t_number || l:batch < 0 || l:batch > 100000
+        echom 'Picker batch size must be an integer from 0 to 100000'
+        return
+    endif
+    let l:key = string([a:root, l:glob, l:batch, l:skip, l:max, &wildignore, &wildignorecase, &suffixes])
     if !a:summary && l:ttl > 0 && get(s:picker_cache, 'key', '') ==# l:key
                 \ && localtime() - s:picker_cache.time < l:ttl
         call s:FileResults(s:picker_cache.title . ' [cached]', s:picker_cache.rows)
+        return
+    endif
+    if !a:summary && l:batch && l:glob ==# '**/*' && exists('*readdir') && exists('*glob2regpat')
+        let l:scan = s:NewScan(a:root, l:batch, l:max, l:skip, l:key, l:ttl)
+        call s:ScanBatch(l:scan)
+        call s:ProjectList(l:scan.title, l:scan.rows, l:scan)
         return
     endif
     let l:limited = 0

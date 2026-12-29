@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-29
+
+- Browse large projects incrementally with Space Pf. Press m to discover more files while retaining the filter and selection. Close to discard a partial scan.
+- The large profile now defaults to 200 files per request and 2000 total. Set g:corporate_safe_picker_batch_size to 0 to restore the full scan.
+- Incremental discovery skips dot names and symlinks. The default profile and custom globs retain full wildcard expansion. See docs/projects.md for limits and exclusions.
+
 ## [2.6.0] - 2026-12-28
 
 - Keep using one standalone vimrc or install starter.vim as your personal file and replace only ~/.vim/corporate-safe.vim on upgrades.

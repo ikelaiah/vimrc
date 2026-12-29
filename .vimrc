@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.6.0'
+let g:corporate_safe_vim_version = '2.7.0'
 let s:distribution_path = expand('<sfile>:p')
 
 " Source: src/profiles.vim
@@ -26,7 +26,7 @@ let s:profile_names = ['default', 'large', 'private', 'terminal']
 let s:profiles = {
             \ 'default': ['Standard editing and recovery', {}],
             \ 'large': ['Bound project scans and disable deep :find',
-            \   {'deep_find': 0, 'search_limit': 500, 'picker_limit': 2000,
+            \   {'deep_find': 0, 'search_limit': 500, 'picker_limit': 2000, 'picker_batch_size': 200,
             \    'symbol_file_limit': 500, 'symbol_limit': 2000}],
             \ 'private': ['Disable local state and automatic clipboard sharing',
             \   {'no_local_state': 1, 'auto_sessions': 0, 'auto_clipboard': 0,
@@ -74,11 +74,12 @@ let s:pref_specs = [
             \ ['deep_find', 'Deep find', 1, [0, 1]],
             \ ['no_local_state', 'Disable local state', 0, [0, 1]],
             \ ['auto_clipboard', 'Automatic clipboard', 0, [0, 1]],
+            \ ['picker_batch_size', 'Picker batch size', 0, [0, 100000]],
             \ ['indent', 'Indent width', 'inherit', [1, 16]],
             \ ['expandtab', 'Expand tabs', 'inherit', [0, 1]],
             \ ['wrap', 'Wrap lines', 'inherit', [0, 1]],
             \ ['column', 'Guide column', 'inherit', [0, 999]]]
-let s:global_count = 9
+let s:global_count = 10
 let s:initial = {}
 for s:spec in s:pref_specs[1 : s:global_count - 1]
     let s:key = 'corporate_safe_' . s:spec[0]
@@ -226,6 +227,7 @@ function! s:SettingsReport() abort
                 \ 'Local state disabled: ' . s:YesNo(g:corporate_safe_no_local_state),
                 \ 'Automatic sessions requested: ' . s:YesNo(g:corporate_safe_auto_sessions),
                 \ 'Search limit: ' . get(g:, 'corporate_safe_search_limit', 0),
+                \ 'Picker batch size: ' . get(g:, 'corporate_safe_picker_batch_size', 0),
                 \ 'Picker limit: ' . get(g:, 'corporate_safe_picker_limit', 0),
                 \ 'Analysis file limit: ' . get(g:, 'corporate_safe_symbol_file_limit', 2000),
                 \ 'Symbol limit: ' . get(g:, 'corporate_safe_symbol_limit', 5000),
@@ -1492,8 +1494,8 @@ function! s:OpenProjectRow(...) abort
     normal! zv
 endfunction
 
-function! s:ProjectList(title, rows) abort
-    if empty(a:rows)
+function! s:ProjectList(title, rows, ...) abort
+    if empty(a:rows) && !a:0
         echom a:title . ': no entries'
         return
     endif
@@ -1503,7 +1505,12 @@ function! s:ProjectList(title, rows) abort
     let b:picker_origin = l:origin
     let b:list_title = a:title
     let b:all_rows = a:rows
-    let b:file_list = has_key(a:rows[0], 'path')
+    if a:0
+        let b:scan = a:1
+        let b:discovery_list = 1
+        nnoremap <silent> <buffer> m :call <SID>MoreFiles()<CR>
+    endif
+    let b:file_list = a:0 || has_key(a:rows[0], 'path')
     call s:FilterRows('')
     nnoremap <silent> <buffer> f :call <SID>PromptFilter()<CR>
     nnoremap <silent> <buffer> <Esc> :close<CR>
@@ -1517,13 +1524,18 @@ function! s:ProjectList(title, rows) abort
 endfunction
 
 let s:picker_cache = {}
+let s:picker_generation = 0
+function! s:InvalidatePicker() abort
+    let s:picker_cache = {}
+    let s:picker_generation += 1
+endfunction
 augroup CorporateSafePicker
     autocmd!
-    autocmd BufWritePost * let s:picker_cache = {}
+    autocmd BufWritePost * call s:InvalidatePicker()
 augroup END
 
 function! s:RefreshFiles() abort
-    let s:picker_cache = {}
+    call s:InvalidatePicker()
     if get(b:, 'discovery_list', 0)
         call s:HidePreview()
         close
@@ -1551,10 +1563,21 @@ function! s:ProjectFiles(root, summary) abort
     let l:skip = get(g:, 'corporate_safe_picker_exclude', [])
     let l:max = get(g:, 'corporate_safe_picker_limit', 0)
     let l:ttl = get(g:, 'corporate_safe_picker_cache_seconds', 30)
-    let l:key = string([a:root, l:glob, l:skip, l:max, &wildignore, &wildignorecase, &suffixes])
+    let l:batch = a:summary ? 0 : get(g:, 'corporate_safe_picker_batch_size', 0)
+    if type(l:batch) != v:t_number || l:batch < 0 || l:batch > 100000
+        echom 'Picker batch size must be an integer from 0 to 100000'
+        return
+    endif
+    let l:key = string([a:root, l:glob, l:batch, l:skip, l:max, &wildignore, &wildignorecase, &suffixes])
     if !a:summary && l:ttl > 0 && get(s:picker_cache, 'key', '') ==# l:key
                 \ && localtime() - s:picker_cache.time < l:ttl
         call s:FileResults(s:picker_cache.title . ' [cached]', s:picker_cache.rows)
+        return
+    endif
+    if !a:summary && l:batch && l:glob ==# '**/*' && exists('*readdir') && exists('*glob2regpat')
+        let l:scan = s:NewScan(a:root, l:batch, l:max, l:skip, l:key, l:ttl)
+        call s:ScanBatch(l:scan)
+        call s:ProjectList(l:scan.title, l:scan.rows, l:scan)
         return
     endif
     let l:limited = 0
@@ -1661,6 +1684,106 @@ command! CorporateSafeRecentProjects call <SID>RecentProjects()
 command! CorporateSafeBookmarks call <SID>ProjectLocations(1)
 command! CorporateSafeLocations call <SID>ProjectLocations(0)
 command! CorporateSafeRefresh call <SID>RefreshFiles()
+
+" Source: src/discovery.vim
+" One cursor per picker. Each request reads whole directories but limits
+" directory reads and entry checks before returning control to the user.
+function! s:NewScan(root, batch, max, skip, key, ttl) abort
+    let l:ignore = []
+    let l:prune = []
+    for l:pattern in split(&wildignore, '\\\@<!,')
+        let l:pattern = substitute(l:pattern, '\\,', ',', 'g')
+        if l:pattern =~# '^\*/[^/*?{}[\]]\+/\*$'
+            call add(l:prune, l:pattern[2:-3])
+        else
+            call add(l:ignore, glob2regpat(l:pattern))
+        endif
+    endfor
+    let l:base = substitute(a:root, '/$', '', '') . '/'
+    return {'root': a:root, 'base': l:base, 'batch': a:batch, 'max': a:max, 'skip': copy(a:skip),
+                \ 'key': a:key, 'ttl': a:ttl, 'generation': s:picker_generation,
+                \ 'dirs': [''], 'next': 0, 'entries': [], 'pos': 0, 'rows': [],
+                \ 'ignore': join(l:ignore, '\|'), 'prune': l:prune, 'ic': &wildignorecase || has('win32'),
+                \ 'done': 0, 'limited': 0, 'errors': 0}
+endfunction
+
+function! s:ScanBatch(scan) abort
+    let l:s = a:scan
+    let l:target = len(l:s.rows) + l:s.batch
+    let l:budget = max([128, l:s.batch * 2])
+    let l:reads = 0
+    while len(l:s.rows) < l:target && l:budget > 0
+        if l:s.pos >= len(l:s.entries)
+            if l:s.next >= len(l:s.dirs) || l:reads >= 32
+                break
+            endif
+            let l:s.prefix = l:s.dirs[l:s.next]
+            let l:dir = l:s.base . l:s.prefix
+            let l:s.next += 1
+            let l:reads += 1
+            if !empty(l:s.prefix) && getftype(l:dir[:-2]) !=# 'dir'
+                let l:s.errors += 1
+                continue
+            endif
+            try
+                let l:s.entries = readdir(l:dir)
+            catch /^Vim\%((\a\+)\)\=:E/
+                let l:s.errors += 1
+                let l:s.entries = []
+            endtry
+            let l:s.pos = 0
+            continue
+        endif
+        let l:name = l:s.entries[l:s.pos]
+        let l:s.pos += 1
+        let l:budget -= 1
+        if l:name =~# '^\.' || l:name =~# '[[:cntrl:]]'
+            continue
+        endif
+        let l:label = l:s.prefix . l:name
+        let l:path = l:s.base . l:label
+        let l:type = getftype(l:path)
+        if l:type ==# 'dir'
+            if index(l:s.skip, l:name) < 0 && index(l:s.prune, l:name, 0, l:s.ic) < 0
+                call add(l:s.dirs, l:label . '/')
+            endif
+        elseif l:type ==# 'file' && filereadable(l:path)
+            if !empty(l:s.ignore) && (l:s.ic ? l:path =~? l:s.ignore || l:name =~? l:s.ignore
+                        \ : l:path =~# l:s.ignore || l:name =~# l:s.ignore)
+                continue
+            endif
+            call add(l:s.rows, {'label': l:label, 'path': l:path})
+            if l:s.max > 0 && len(l:s.rows) >= l:s.max
+                let l:s.limited = 1
+                break
+            endif
+        endif
+    endwhile
+    let l:s.done = l:s.limited || (l:s.pos >= len(l:s.entries) && l:s.next >= len(l:s.dirs))
+    let l:status = l:s.limited ? ' [limit reached]' : l:s.done ? ' [complete]' : ' [partial: m for more]'
+    let l:s.title = 'Files in ' . l:s.root . l:status . (l:s.errors ? ' [unreadable directories]' : '')
+    if l:s.done
+        let l:s.dirs = []
+        let l:s.entries = []
+    endif
+    if l:s.done && !l:s.errors && l:s.ttl > 0 && l:s.generation == s:picker_generation
+        let s:picker_cache = {'key': l:s.key, 'time': localtime(), 'title': l:s.title, 'rows': l:s.rows}
+    endif
+endfunction
+
+function! s:MoreFiles() abort
+    if b:scan.done
+        return
+    endif
+    let l:selected = line('.') < 3 ? {} : get(b:project_rows, line('.') - 3, {})
+    call s:ScanBatch(b:scan)
+    let b:list_title = b:scan.title
+    call s:FilterRows(b:picker_query)
+    if !empty(l:selected)
+        call cursor(3 + index(b:project_rows, l:selected), 1)
+        call s:UpdatePreview()
+    endif
+endfunction
 
 " Source: src/preview.vim
 " Read disk content only. Never :edit a file just to preview it.
@@ -1949,6 +2072,7 @@ function! s:PromptFilter() abort
 endfunction
 
 function! s:FilterRows(query) abort
+    let b:picker_query = a:query
     if empty(trim(a:query))
         let b:project_rows = b:all_rows
     elseif exists('*matchfuzzy')
@@ -1962,10 +2086,17 @@ function! s:FilterRows(query) abort
     if get(b:, 'file_list', 0)
         let l:hint = 'f filter  r reset  p preview  v/s split  t tab  Enter open  q close'
     endif
+    if exists('b:scan') && !b:scan.done
+        let l:hint = 'm more  ' . l:hint
+    endif
     let l:hint = get(b:, "analysis_hint", l:hint)
+    let l:empty = 'No matches. Press r to reset.'
+    if exists('b:scan') && !b:scan.done
+        let l:empty = 'No matches yet. Press m to scan more files.'
+    endif
     let l:labels = map(copy(b:project_rows), 'v:val.label')
     call setline(1, [b:list_title . ' (' . len(l:labels) . ')', l:hint]
-                \ + (empty(l:labels) ? ['No matches. Press r to reset.'] : l:labels))
+                \ + (empty(l:labels) ? [l:empty] : l:labels))
     setlocal nomodifiable nomodified
     call cursor(3, 1)
     call s:UpdatePreview()
@@ -4346,6 +4477,7 @@ function! s:ShowHealth() abort
         \ '  Automatic replacement writes: disabled',
         \ '  Search history entries: ' . len(s:search_history),
         \ '  Search results: ' . s:SearchStatus(),
+        \ '  Picker batch size (0 = full scan): ' . get(g:, 'corporate_safe_picker_batch_size', 0),
         \ '  Cached picker files: ' . len(get(s:picker_cache, 'rows', [])),
         \ '  Picker cache lifetime (seconds): ' . get(g:, 'corporate_safe_picker_cache_seconds', 30),
         \ '  Favourites storage: ' . (empty(s:PinStore()) || empty(get(get(s:pins, s:ProjectRoot(), {}), 'file', 'available')) ? 'memory only' : 'configured'),

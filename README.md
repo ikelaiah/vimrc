@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.6.0-informational)
+![Version](https://img.shields.io/badge/version-2.7.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -25,14 +25,14 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.6.0/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.6.0).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.7.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.7.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 **Choose how to install**
 
 - **One file** — Save the standalone download as your vimrc.
-- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v2.6.0/starter.vim)
+- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v2.7.0/starter.vim)
   as your personal vimrc and keep the standalone file at
   `~/.vim/corporate-safe.vim`. Upgrade by replacing only the latter.
   [Follow the migration and rollback steps](docs/installation.md#separate-personal-preferences).
@@ -52,7 +52,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.6.0/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.7.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -150,6 +150,11 @@ The default preview budget is 16 MiB of matching input files.
 ## Browse a project
 
 Press `Space Pf` to list files, `/` to search and Enter to open a match.
+In the **large** profile, the default picker shows up to 200 files at
+a time. Press `m` for more while the list says **partial**. Press `f`
+to filter the files found so far. The filter stays active across batches.
+[Configure discovery and exclusions](docs/projects.md#file-discovery-settings).
+
 Use `Space Pr` to browse recently saved projects or `Space Ps` for file counts.
 Set bookmarks with m then A through Z. Use `Space fm` to revisit them and
 `Space fl` to see recent jumps. [Project guide](docs/projects.md)

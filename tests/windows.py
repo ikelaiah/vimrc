@@ -34,3 +34,10 @@ subprocess.run([vim, '-es', '-n', '-i', 'NONE', '-V1', '-Nu', root / 'docs/start
                 '-S', root / 'tests/starter.vim'], cwd=work, stdin=subprocess.DEVNULL,
                env=env, timeout=30, check=True)
 assert (work / 'starter.txt').read_text().strip() == 'passed'
+
+discovery = work / 'Discovery'
+discovery.mkdir()
+subprocess.run([vim, '-es', '-n', '-i', 'NONE', '-V1', '-Nu', root / '.vimrc',
+                '-S', root / 'tests/discovery.vim'], cwd=discovery, stdin=subprocess.DEVNULL,
+               env=env, timeout=30, check=True)
+assert (discovery / 'discovery.txt').read_text().strip() == 'passed'

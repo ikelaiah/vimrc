@@ -139,6 +139,9 @@ take 1 for enabled and 0 for disabled. Names from v1.9 remain valid.
 | find_path | `**` | Recursive path added by deep find |
 | search_glob | `**/*` | Project search scope |
 | legacy_glob | search_glob | Code investigation scope |
+| picker_batch_size | 0 (large profile 200) | Files per request in the default picker, 0 for a full scan |
+| picker_limit | 0 (large profile 2000) | Total file picker cap, 0 for unlimited |
+| picker_exclude | [] | Exact directory names to skip |
 | picker_glob | `**/*` | File picker and project summary scope |
 | search_history_limit | 20 | Successful searches kept in memory |
 | search_context_lines | 3 | Lines on each side of a match |
