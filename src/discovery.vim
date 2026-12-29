@@ -89,7 +89,11 @@ function! s:MoreFiles() abort
     endif
     let l:selected = line('.') < 3 ? {} : get(b:project_rows, line('.') - 3, {})
     call s:ScanBatch(b:scan)
-    let b:list_title = b:scan.title
+    if exists('b:overview')
+        let [b:list_title, b:all_rows] = s:OverviewRows(b:scan, b:overview)
+    else
+        let b:list_title = b:scan.title
+    endif
     call s:FilterRows(b:picker_query)
     if !empty(l:selected)
         call cursor(3 + index(b:project_rows, l:selected), 1)

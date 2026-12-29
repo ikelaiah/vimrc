@@ -1,0 +1,34 @@
+set nomore
+let g:corporate_safe_auto_sessions = 0
+let g:corporate_safe_picker_batch_size = 2
+call mkdir('src', 'p')
+call writefile(['# Help'], 'README.md')
+call writefile(['{}'], 'package.json')
+call writefile(['import helper', 'import absent'], 'src/main.py')
+call writefile(['def greet():', '    pass'], 'src/helper.py')
+let prior = getqflist()
+call feedkeys(' Pdo', 'xt')
+call assert_match('partial', getline(1))
+call assert_match('docs.*README', getline(3))
+call feedkeys('mm', 'xt')
+call assert_match('complete.*4 scanned.*py 2', getline(1))
+call assert_match('possible entry.*main.py', getline(4))
+call feedkeys('q Pemm', 'xt')
+call assert_equal(1, len(b:project_rows))
+call feedkeys("p", 'xt')
+call assert_match('import helper', getbufline(winbufnr(b:preview_id), 2)[0])
+call feedkeys('q Ptmm', 'xt')
+call assert_match('src / helper', join(getline(1,'$')))
+call feedkeys('q', 'xt')
+let g:corporate_safe_picker_limit = 1
+call feedkeys(" Po", "xt")
+call assert_match("capped", getline(1))
+call feedkeys("q", "xt")
+unlet g:corporate_safe_picker_limit
+call assert_equal(prior, getqflist())
+if !empty(v:errors)
+    call writefile(v:errors, 'errors.txt')
+    cquit
+endif
+call writefile(['passed'], 'explored.txt')
+qa!

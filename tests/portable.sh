@@ -29,3 +29,11 @@ vim -Nu "$root/.vimrc" -i NONE -es -V1 -S "$root/tests/discovery.vim" || {
   exit 1
 }
 grep -q passed discovery.txt
+
+mkdir "$sandbox/Explore"
+cd "$sandbox/Explore"
+vim -Nu "$root/.vimrc" -i NONE -es -V1 -S "$root/tests/explore.vim" || {
+  cat errors.txt || true
+  exit 1
+}
+grep -q passed explored.txt

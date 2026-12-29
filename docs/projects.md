@@ -8,6 +8,9 @@ Use uppercase P for projects. Lowercase `Space p` still pastes where supported.
 | `Space P?` | | Show help |
 | `Space Pf` | `:CorporateSafeFiles` | Browse files under the startup root |
 | `Space Pd` | `:CorporateSafeDashboard` | Open the dashboard |
+| `Space Po` | `:CorporateSafeOverview` | Find docs, build files, tests, configuration and possible entry points |
+| `Space Pe` | `:CorporateSafeEntryPoints` | Filter for likely starting files by name |
+| `Space Pt` | `:CorporateSafeProjectTree` | Browse sorted paths by directory |
 | `Space Pa` | `:CorporateSafeFavourite` | Toggle a favourite |
 | `Space Pm` | `:CorporateSafeFavourites` | Browse favourites |
 | `Space Pl` | `:CorporateSafeRecentFiles` | Browse recent files |
@@ -129,3 +132,14 @@ Viminfo controls persistence. Jump history uses Vim's built-in window jump
 list, so ordinary line movements do not create entries.
 
 [Back to the overview](../README.md)
+
+## Learn the layout
+
+From the dashboard press o, or press `Space Po` in a file. This on-demand
+view groups paths by filename and shows the five most frequent extensions.
+Entry points are guesses. Press p to preview, Enter to open, f to filter,
+m to discover more and q to close. A partial scan can have no matches yet.
+This view uses the startup root, picker exclusions and a separate scan
+independent of custom file globs. It reads 200 files per request by default
+(up to 500 with a configured batch size) and stops at the picker limit
+or 5000 files when that limit is zero. No project scripts are executed.
