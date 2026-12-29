@@ -20,3 +20,12 @@ mkdir -p "$HOME/.vim"
 cp "$root/.vimrc" "$HOME/.vim/corporate-safe.vim"
 vim -Nu "$root/docs/starter.vim" -i NONE -es -V1 -S "$root/tests/starter.vim"
 grep -q passed starter.txt
+
+mkdir "$sandbox/Discovery"
+cd "$sandbox/Discovery"
+if [[ "${CS_PLATFORM:-}" != git-bash ]]; then ln -s . loop; fi
+vim -Nu "$root/.vimrc" -i NONE -es -V1 -S "$root/tests/discovery.vim" || {
+  cat errors.txt || true
+  exit 1
+}
+grep -q passed discovery.txt

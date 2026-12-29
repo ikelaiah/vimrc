@@ -40,8 +40,9 @@ of your preferences when upgrading the installed file.
 - **default** keeps existing settings. No changes are required on upgrade.
 - **large** disables deep file lookup, caps project search at 500 matches
   and the file picker at 2,000 files, and scans up to 500 files for 2,000
-  symbols. Vim still expands the glob first. Narrow your globs to reduce
-  initial scan time.
+  symbols. The default file picker discovers up to 200 more files per
+  request. Press m to continue. Custom globs and symbol scans still expand
+  the glob first. [Discovery settings](projects.md#file-discovery-settings)
 - **terminal** sets a 1,200 ms mapping timeout and requests terminal colours
   without truecolor. GUI colours are unaffected.
 - **private** disables the configured backup, swap, persistent undo, viminfo,

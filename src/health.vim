@@ -120,6 +120,7 @@ function! s:ShowHealth() abort
         \ '  Automatic replacement writes: disabled',
         \ '  Search history entries: ' . len(s:search_history),
         \ '  Search results: ' . s:SearchStatus(),
+        \ '  Picker batch size (0 = full scan): ' . get(g:, 'corporate_safe_picker_batch_size', 0),
         \ '  Cached picker files: ' . len(get(s:picker_cache, 'rows', [])),
         \ '  Picker cache lifetime (seconds): ' . get(g:, 'corporate_safe_picker_cache_seconds', 30),
         \ '  Favourites storage: ' . (empty(s:PinStore()) || empty(get(get(s:pins, s:ProjectRoot(), {}), 'file', 'available')) ? 'memory only' : 'configured'),

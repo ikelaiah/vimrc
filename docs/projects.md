@@ -72,17 +72,42 @@ These are the defaults. Set overrides before opening the picker.
 let g:corporate_safe_picker_cache_seconds = 30
 let g:corporate_safe_picker_exclude = []
 let g:corporate_safe_picker_limit = 0
+let g:corporate_safe_picker_batch_size = 0
 let g:corporate_safe_preview_bytes = 262144
 ```
 
-One in-memory list is reused until expiry, a file write, or a change to the
-root or discovery settings. Set the lifetime to zero to disable reuse.
-Use `Space Pu` for an immediate rescan. The first scan uses synchronous
-Vim wildcard expansion. Narrow the glob in large trees or interrupt with
-Ctrl-C. Exclusions such as `['generated', 'archive']` match directory
-names. A positive limit caps displayed files. Both apply after wildcard
-expansion, so they do not bound the initial scan. Summaries still count all
-readable glob matches. Use `:edit` to access omitted files directly.
+### Incremental discovery
+
+Use the large profile or set `let g:corporate_safe_picker_batch_size = 200`
+before opening `Space Pf`. The editor also offers **Picker batch size**.
+Values from 1 to 100000 enable batches for the default `**/*` glob. A
+positive picker limit caps the total across batches. The large profile
+defaults to 200 per request and 2000 total.
+
+- **Partial** means there is more work. Press m to continue. Use f to
+  filter the files found so far. Press r to clear that filter. A filter
+  with no matches can gain results as you scan more directories.
+- **Complete** means the scan exhausted its queue. **Limit reached** means
+  it stopped at the total cap. Increase the limit or use :edit directly.
+- Close with q to discard a partial scan. Completed and capped lists can
+  be reused until expiry, a file write or a change to the root or settings.
+  Use `Space Pu` to rescan the startup project after external edits.
+  Set the cache lifetime to zero to disable reuse.
+
+The scanner reads directories breadth first. It skips dot names, control
+characters, symbolic links and nonregular files. Exclusions such as
+`['generated', 'archive']` prune matching directory names before descent.
+Standard wildignore directory patterns also prune subtrees. Other patterns
+filter filenames and paths. Ordering can differ from Vim's wildcard expansion.
+
+A request reads up to 32 directories and checks up to twice the batch size
+in entries (minimum 128). It can return fewer files, including zero.
+Vim reads each directory synchronously, so a wide folder or network drive
+can still cause a pause. Nothing runs in the background.
+
+Zero batch size, a custom glob or missing readdir/glob2regpat support uses
+Vim's full wildcard expansion before filtering and limiting. Interrupt with
+Ctrl-C if needed. Summaries still count all readable glob matches.
 
 ## Return to another project
 
