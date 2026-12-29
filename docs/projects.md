@@ -143,3 +143,17 @@ This view uses the startup root, picker exclusions and a separate scan
 independent of custom file globs. It reads 200 files per request by default
 (up to 500 with a configured batch size) and stops at the picker limit
 or 5000 files when that limit is zero. No project scripts are executed.
+
+## Follow the evidence
+
+Press `Space Pg` for a guided checklist, or g in the dashboard.
+Choose a step with Enter. Use the call and test steps from a source file.
+Press `Space Px` or x on the dashboard to inspect imports across
+the saved-file index. Press p to preview the source statement or Enter
+to open it. Use f to filter by folder or status.
+
+Local means an indexed relative path or matching Python module. Possible
+includes basename matches. Ambiguous means several candidates, unresolved
+means none. These are textual clues. The scanner recognises one reference
+per line in supported languages and cannot model runtime imports. Index
+limits, unsupported syntax, skipped files and unsaved changes affect results.
