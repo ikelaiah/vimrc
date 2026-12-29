@@ -157,3 +157,22 @@ includes basename matches. Ambiguous means several candidates, unresolved
 means none. These are textual clues. The scanner recognises one reference
 per line in supported languages and cannot model runtime imports. Index
 limits, unsupported syntax, skipped files and unsaved changes affect results.
+
+## Exploration workspace
+
+From a source window press `Space Pw` or run :CorporateSafeWorkspace.
+Use j and k to select an investigation, then Enter to run it against the
+source window. The panel stays open beside the editor at 100 columns or
+more. Smaller terminals get a horizontal split. Return with Ctrl-W w or
+press `Space Pw` from a file to retarget the panel. Press q inside to close.
+
+Trace an example by opening demo/legacy-app/main.py. Press `Space Pk`
+on the call to show_customer. Follow it through the symbols picker and
+pin the definition. Select either location in the trail to return.
+Press d to remove a pin or run :CorporateSafeClearTrail to clear all pins.
+Pins are line and column numbers and can move out of date after edits.
+
+The trail lives only in the current Vim process, shared between tabs.
+It uses the investigation history limit (20 by default). Private mode
+and a zero history limit disable it. Existing shortcuts and both installation
+layouts continue working. The panel opens only when requested.

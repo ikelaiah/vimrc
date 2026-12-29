@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-29
+
+- Open the integrated exploration workspace with Space Pw. Launch existing investigation tools from the source window.
+- Pin project locations with Space Pk and revisit them from the in-memory trail. Private mode disables the trail.
+- Existing installation layouts and keyboard shortcuts remain supported.
+
 ## [2.9.1] - 2026-12-29
 
 - Try one extra bounded discovery step when a wide root yields no files. Cache filename classifications during exploration.

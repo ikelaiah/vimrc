@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-2.9.1-informational)
+![Version](https://img.shields.io/badge/version-3.0.0-informational)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
 ![Made with Vim](https://img.shields.io/badge/Made%20with-Vim-019733)
@@ -25,14 +25,14 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v2.9.1/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v2.9.1).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v3.0.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v3.0.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 **Choose how to install**
 
 - **One file** — Save the standalone download as your vimrc.
-- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v2.9.1/starter.vim)
+- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v3.0.0/starter.vim)
   as your personal vimrc and keep the standalone file at
   `~/.vim/corporate-safe.vim`. Upgrade by replacing only the latter.
   [Follow the migration and rollback steps](docs/installation.md#separate-personal-preferences).
@@ -52,7 +52,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v2.9.1/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v3.0.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -152,6 +152,13 @@ Use `u` there to undo that file's changes before further editing.
 
 The default preview budget is 16 MiB of matching input files.
 [Review changes, undo and configure limits](docs/search.md).
+
+## Explore from one workspace
+
+Press `Space Pw` from a source file to open the workspace. Choose a tool
+with Enter. Pin a line with `Space Pk` as you move from a caller to its
+definition and tests. Reopen the workspace to jump back to a pin.
+[Workspace controls and privacy](docs/projects.md#exploration-workspace)
 
 ## New to this repository?
 

@@ -146,6 +146,7 @@ function! s:Palette(dashboard) abort
     call add(l:items, ['Repository overview', 'CorporateSafeOverview'])
     call add(l:items, ['Guided exploration', 'CorporateSafeGuide'])
     call add(l:items, ['Architecture evidence', 'CorporateSafeArchitecture'])
+    call add(l:items, ['Exploration workspace', 'CorporateSafeWorkspace'])
     let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
     if a:dashboard
         let l:title = &columns < 80 ? 'Project: ' . fnamemodify(s:ProjectRoot(), ':t') : l:title
@@ -153,7 +154,7 @@ function! s:Palette(dashboard) abort
         call extend(l:items, [['Search project', 'CorporateSafeDashboardSearch'],
                     \ ['Health', 'CorporateSafeHealth'], ['Keyboard shortcuts', 'CorporateSafeShortcuts']])
         " Lowercase f and r already filter and reset all pickers.
-        let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 'o', 'g', 'x', 's', 'h', '?']
+        let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 'o', 'g', 'x', 'w', 's', 'h', '?']
         for l:i in range(len(l:items))
             let l:items[l:i][0] = '[' . l:keys[l:i] . '] ' . l:items[l:i][0]
         endfor

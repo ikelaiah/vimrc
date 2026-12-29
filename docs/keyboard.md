@@ -72,6 +72,8 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | Keys | Action |
 | --- | --- |
 | `Space a` | Command palette |
+| `Space Pw` | Open or focus exploration workspace |
+| `Space Pk` | Pin current location in workspace |
 | `Space Pg` | Guided repository exploration |
 | `Space Px` | Inspect repository import evidence |
 | `Space Po` | Repository overview |
