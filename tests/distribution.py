@@ -42,6 +42,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert hashlib.sha256(first[name]).hexdigest() == checksum
     with ZipFile(dist / f'corporate-safe-vim-{version}.zip') as archive:
         assert archive.read('docs/starter.vim') == first['starter.vim']
+        for name in ('main.py', 'tests/test_customer.py', 'sql/customers.sql', 'README.md'):
+            assert archive.read('demo/legacy-app/' + name)
+        assert archive.read('docs/learning-a-codebase.md')
         assert archive.testzip() is None
         assert archive.read('.vimrc') == first['corporate-safe.vimrc'] == (root / '.vimrc').read_bytes()
         assert archive.read('docs/keyboard.md') == (root / 'docs/keyboard.md').read_bytes()

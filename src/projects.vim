@@ -66,6 +66,9 @@ function! s:ProjectList(title, rows, ...) abort
     let l:origin = win_getid()
     botright new
     setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nowrap undolevels=-1
+    if winwidth(0) < 80
+        setlocal nonumber norelativenumber
+    endif
     let b:picker_origin = l:origin
     let b:list_title = a:title
     let b:all_rows = a:rows
