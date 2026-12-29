@@ -50,14 +50,33 @@ filters and quickfix limits. Use a narrow glob. The scan runs synchronously.
    Both commands match exact case and use literal single-line text.
    Characters such as `&`, `\1` and `\=` have no special meaning.
 3. Enter a project-relative glob such as `queries/**/*.sql`.
-4. Read the minus and plus lines. Each file starts selected. Press Space
-   on any line of a file to toggle it, `n` to select none, or `a` for all.
-   Press q or Esc to cancel before applying.
-5. Press uppercase `A`, review the count and type `APPLY` followed by Enter.
-   Any other answer leaves the preview open without applying changes.
-6. Review the report. Close it with q, then use `Space bb` to visit the
-   changed buffers. Use `:write` in each buffer you want to save or press
-   `u` in that buffer to undo its replacement before further edits.
+4. Compare the original (`-`) and proposed (`+`) lines. Every file starts
+   selected. The file header shows the selected and total match counts.
+   `[x]` means all, `[-]` means some and `[ ]` means none.
+5. Press `n` to start with nothing selected, then `x` on either side of a
+   change to include that line. **All matches on a line move together.**
+   Press `c` for up to three lines of original context on each side, then
+   `q` to return. Context comes from the preview snapshot.
+6. Use `]f` for the next file header and `[f` for the previous header.
+   Space toggles a file. On a partial file it selects the whole file.
+   Press `a` to select everything. Press q or Esc in the preview to cancel.
+7. Check the selected totals. Press uppercase `A` and type `APPLY` followed
+   by Enter. Any other answer leaves the preview open with no edits.
+8. In the report, press Enter on a Changed row to open a split at the
+   first edited line. Use `:write` to save that buffer or `u` to undo the
+   selected changes together before making other edits. Use `:close`
+   to return to the report. Press q there to close it. `Space bb` lists
+   the buffers for later review.
+
+### Try it on the demo
+
+From the project root open `demo/example.py`. Press `Space rr`, find
+`total`, enter `amount` and use `demo/*.py` as the glob. Notice that literal
+matching also picks up `subtotal` and `calculate_total`. Press `n`, then
+`x` on the last print line and `c` to check the surrounding code. Press
+`q` twice to exit without applying. To match just the identifier instead,
+put the cursor on `total` and try `Space rw`. Whole-word matching is
+textual and can still include comments and strings.
 
 **Applying changes does not save files.** Normal Vim swap and recovery
 settings still apply. Sessions do not preserve unsaved edits. A partial

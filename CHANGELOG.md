@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-29
+
+- Review project replacements line by line with Space rr or Space rw. Press x to toggle all matches on one line, c for original context and [f or ]f to move between file headers.
+- Check partial file selections and exact match counts before typing APPLY. Edits stay in buffers until explicitly saved.
+- Press Enter on a Changed row to inspect the first edit in a separate split. Undo remains one step per file.
+- Skip files with mixed line endings even when the only LF-only line is blank.
+- Try the walkthrough in docs/search.md on demo/example.py.
+
 ## [2.7.0] - 2026-12-29
 
 - Browse large projects incrementally with Space Pf. Press m to discover more files while retaining the filter and selection. Close to discard a partial scan.

@@ -52,6 +52,16 @@ let g:corporate_safe_search_glob = '*.py'
 call feedkeys(" rglookup\<CR>\<CR>", "xt")
 call assert_equal(2, len(getqflist()))
 cclose
+call feedkeys(" rrlookup\<CR>resolve\<CR>\<CR>njxc", "xt")
+call assert_match('def lookup', getline('.'))
+call feedkeys("qAAPPLY\<CR>", "xt")
+call assert_match('1 replacement in buffers', getline(1))
+call feedkeys("5G\<CR>", "xt")
+call assert_equal('def resolve():', getline(1))
+call assert_equal('lookup()', getline(3))
+undo
+close
+call feedkeys('q', 'xt')
 call feedkeys(" rrlookup\<CR>resolve\<CR>\<CR>AAPPLY\<CR>", "xt")
 call assert_match('2 replacements', getline(1))
 call feedkeys('q', 'xt')
