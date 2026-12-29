@@ -159,3 +159,9 @@ call assert_false(join(getline(1,'$')) =~# 'auto_sessions')
 call feedkeys('q', 'xt')
 call assert_equal(0, g:corporate_safe_auto_sessions)
 """, private=True)
+
+check("let g:corporate_safe_profile='private'", r"""
+call feedkeys(" Pk Pw", 'xt')
+call assert_equal('Trail disabled', getline('$'))
+call feedkeys('q', 'xt')
+""", private=True)

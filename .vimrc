@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '2.9.1'
+let g:corporate_safe_vim_version = '3.0.0'
 let s:distribution_path = expand('<sfile>:p')
 
 " Source: src/profiles.vim
@@ -2030,6 +2030,153 @@ command! CorporateSafeOverview call <SID>Overview('Overview')
 command! CorporateSafeEntryPoints call <SID>Overview('entries')
 command! CorporateSafeProjectTree call <SID>Overview('tree')
 
+" Source: src/workspace.vim
+" One optional panel per tab. Only an explicit pin records a location.
+let s:trail = []
+
+function! s:WorkspaceActions() abort
+    return [
+                \ ['Guide', 'CorporateSafeGuide'],
+                \ ['Overview', 'CorporateSafeOverview'],
+                \ ['File picker', 'CorporateSafeFiles'],
+                \ ['Architecture', 'CorporateSafeArchitecture'],
+                \ ['Project symbols', 'CorporateSafeSymbols'],
+                \ ['File outline', 'CorporateSafeOutlinePicker'],
+                \ ['File dependencies', 'CorporateSafeDependencies'],
+                \ ['Calls at cursor', 'CorporateSafeHierarchy'],
+                \ ['Impact at cursor', 'CorporateSafeImpact'],
+                \ ['Related tests', 'CorporateSafeTests'],
+                \ ['Investigation history', 'CorporateSafeInvestigationHistory'],
+                \ ['Review replacement', 'CorporateSafeReplaceWord']]
+endfunction
+
+function! s:TrailLimit() abort
+    return s:active_profile ==# 'private' ? 0 : get(g:, 'corporate_safe_investigation_history_limit', 20)
+endfunction
+
+function! s:PinLocation() abort
+    if s:TrailLimit() <= 0
+        echo 'Trail disabled by history settings'
+        return
+    endif
+    let l:path = expand('%:p')
+    if !empty(&buftype) || empty(l:path) || !s:InsideProject(l:path) || getftype(l:path) !=# 'file'
+        echo 'Choose a saved file inside the project'
+        return
+    endif
+    let l:item = {'path': l:path, 'line': line('.'), 'col': col('.')}
+    call filter(s:trail, 'v:val !=# l:item')
+    call insert(s:trail, l:item)
+    let s:trail = s:trail[:s:TrailLimit()-1]
+    call s:RefreshWorkspace()
+    echo 'Pinned location in Space Pw'
+endfunction
+
+function! s:DrawWorkspace() abort
+    if !get(b:, 'workspace_panel', 0)
+        return
+    endif
+    let l:pos = line('.')
+    let l:rows = ['Explore  ' . fnamemodify(s:ProjectRoot(), ':t'), 'Enter open   q close', '']
+    let b:workspace_rows = {}
+    for [l:title, l:action] in s:WorkspaceActions()
+        call add(l:rows, '  ' . l:title)
+        let b:workspace_rows[len(l:rows)] = {'action': l:action}
+    endfor
+    if s:TrailLimit() > 0
+        call extend(l:rows, ['', 'Trail   Space Pk pin   d drop'])
+        for l:item in s:trail
+            call add(l:rows, printf('  %s:%d', fnamemodify(l:item.path, ':t'), l:item.line))
+            let b:workspace_rows[len(l:rows)] = l:item
+        endfor
+    else
+        call add(l:rows, 'Trail disabled')
+    endif
+    setlocal modifiable
+    silent %delete _
+    call setline(1, l:rows)
+    setlocal nomodifiable nomodified
+    call cursor(min([l:pos, len(l:rows)]), 1)
+endfunction
+
+function! s:RefreshWorkspace() abort
+    if win_id2win(get(t:, 'explorer_panel', 0)) && exists('*win_execute')
+        call win_execute(t:explorer_panel, 'call ' . expand('<SID>') . 'DrawWorkspace()')
+    endif
+endfunction
+
+function! s:WorkspaceSelect(drop) abort
+    let l:item = get(b:workspace_rows, line('.'), {})
+    if empty(l:item)
+        return
+    endif
+    if a:drop
+        if has_key(l:item, 'path')
+            call filter(s:trail, 'v:val !=# l:item')
+            call s:DrawWorkspace()
+        endif
+        return
+    endif
+    if has_key(l:item, 'path') && (!filereadable(l:item.path) || !s:InsideProject(l:item.path)
+                \ || getftype(l:item.path) !=# 'file' || index(s:trail, l:item) < 0)
+        echo 'Location unavailable. Press d to remove it.'
+        return
+    endif
+    if !win_gotoid(get(t:, 'explorer_source', 0)) || !empty(&buftype)
+        echo 'Focus a source window and press Space Pw'
+        return
+    endif
+    if has_key(l:item, 'action')
+        execute l:item.action
+    else
+        execute 'edit ' . fnameescape(l:item.path)
+        call cursor(l:item.line, l:item.col)
+        normal! zv
+    endif
+endfunction
+
+function! s:Workspace() abort
+    if get(b:, 'workspace_panel', 0)
+        close
+        return
+    endif
+    if !empty(&buftype)
+        echo 'Open the workspace from a source window'
+        return
+    endif
+    let t:explorer_source = win_getid()
+    if win_id2win(get(t:, 'explorer_panel', 0)) && !getbufvar(winbufnr(t:explorer_panel), 'workspace_panel', 0)
+        unlet t:explorer_panel
+    endif
+    if !win_gotoid(get(t:, 'explorer_panel', 0)) || !get(b:, 'workspace_panel', 0)
+        if &columns >= 100
+            topleft 32vnew
+            setlocal winfixwidth
+        else
+            botright 12new
+        endif
+        let t:explorer_panel = win_getid()
+        setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nonumber norelativenumber
+        setlocal nowrap nomodeline undolevels=-1 nolist colorcolumn=
+        let b:workspace_panel = 1
+        nnoremap <silent> <buffer> <CR> :call <SID>WorkspaceSelect(0)<CR>
+        nnoremap <silent> <buffer> d :call <SID>WorkspaceSelect(1)<CR>
+        nnoremap <silent> <buffer> q :close<CR>
+        nnoremap <silent> <buffer> <Esc> :close<CR>
+        autocmd BufEnter <buffer> call s:DrawWorkspace()
+    endif
+    call s:DrawWorkspace()
+    call cursor(4, 1)
+endfunction
+
+command! CorporateSafeWorkspace call <SID>Workspace()
+command! CorporateSafePinLocation call <SID>PinLocation()
+function! s:ClearTrail() abort
+    let s:trail = []
+    call s:RefreshWorkspace()
+endfunction
+command! CorporateSafeClearTrail call <SID>ClearTrail()
+
 " Source: src/preview.vim
 " Read disk content only. Never :edit a file just to preview it.
 function! s:PreviewLines(path, row) abort
@@ -2429,6 +2576,7 @@ function! s:Palette(dashboard) abort
     call add(l:items, ['Repository overview', 'CorporateSafeOverview'])
     call add(l:items, ['Guided exploration', 'CorporateSafeGuide'])
     call add(l:items, ['Architecture evidence', 'CorporateSafeArchitecture'])
+    call add(l:items, ['Exploration workspace', 'CorporateSafeWorkspace'])
     let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
     if a:dashboard
         let l:title = &columns < 80 ? 'Project: ' . fnamemodify(s:ProjectRoot(), ':t') : l:title
@@ -2436,7 +2584,7 @@ function! s:Palette(dashboard) abort
         call extend(l:items, [['Search project', 'CorporateSafeDashboardSearch'],
                     \ ['Health', 'CorporateSafeHealth'], ['Keyboard shortcuts', 'CorporateSafeShortcuts']])
         " Lowercase f and r already filter and reset all pickers.
-        let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 'o', 'g', 'x', 's', 'h', '?']
+        let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 'o', 'g', 'x', 'w', 's', 'h', '?']
         for l:i in range(len(l:items))
             let l:items[l:i][0] = '[' . l:keys[l:i] . '] ' . l:items[l:i][0]
         endfor
@@ -4932,6 +5080,8 @@ nnoremap <leader>rh :CorporateSafeSearchHistory<CR>
 nnoremap <leader>rl :CorporateSafeRepeat<CR>
 nnoremap <leader>ri :CorporateSafeStatistics<CR>
 nnoremap <leader>a :CorporateSafePalette<CR>
+nnoremap <leader>Pw :CorporateSafeWorkspace<CR>
+nnoremap <leader>Pk :CorporateSafePinLocation<CR>
 nnoremap <leader>Pg :CorporateSafeGuide<CR>
 nnoremap <leader>Px :CorporateSafeArchitecture<CR>
 nnoremap <leader>Po :CorporateSafeOverview<CR>
@@ -5095,6 +5245,8 @@ let s:help_pages['r'] = [
 let s:help_pages['P'] = [
         \ 'Projects',
         \ '  <Space>a         Command palette',
+        \ '  <Space>Pw        Open or focus exploration workspace',
+        \ '  <Space>Pk        Pin current location in workspace',
         \ '  <Space>Pg        Guided repository exploration',
         \ '  <Space>Px        Inspect repository import evidence',
         \ '  <Space>Po        Repository overview',
