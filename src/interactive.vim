@@ -114,6 +114,7 @@ function! s:Palette(dashboard) abort
                     \ ['Explore call hierarchy', 'CorporateSafeHierarchy'],
                     \ ['Find incoming calls', 'CorporateSafeIncoming'],
                     \ ['Find outgoing calls', 'CorporateSafeOutgoingPicker'],
+                    \ ['Maintenance queue', 'CorporateSafeMaintenance'],
                     \ ['Explore SQL usage', 'CorporateSafeSQL'],
                     \ ['Inspect file dependencies', 'CorporateSafeDependencies'],
                     \ ['Find related tests', 'CorporateSafeTests'],

@@ -41,6 +41,7 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
+| `Space Im` | Review legacy maintenance markers |
 | `Space Iq` | Explore SQL definitions and usage |
 | `Space IQ` | Trace SQL name under cursor |
 | `Space Ih` | Open investigation history |
