@@ -41,3 +41,10 @@ subprocess.run([vim, '-es', '-n', '-i', 'NONE', '-V1', '-Nu', root / '.vimrc',
                 '-S', root / 'tests/discovery.vim'], cwd=discovery, stdin=subprocess.DEVNULL,
                env=env, timeout=30, check=True)
 assert (discovery / 'discovery.txt').read_text().strip() == 'passed'
+
+explore = work / 'Explore'
+explore.mkdir()
+subprocess.run([vim, '-es', '-n', '-i', 'NONE', '-V1', '-Nu', root / '.vimrc',
+                '-S', root / 'tests/explore.vim'], cwd=explore, stdin=subprocess.DEVNULL,
+               env=env, timeout=30, check=True)
+assert (explore / 'explored.txt').read_text().strip() == 'passed'

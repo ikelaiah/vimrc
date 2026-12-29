@@ -134,13 +134,14 @@ function! s:Palette(dashboard) abort
                     \ ['Toggle focus mode', 'CorporateSafeFocus'],
                     \ ['Health and diagnostics', 'CorporateSafeHealth']])
     endif
+    call add(l:items, ['Repository overview', 'CorporateSafeOverview'])
     let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
     if a:dashboard
         let l:title .= printf('   Buffers %d   Favourites %d', len(getbufinfo({'buflisted': 1})), len(s:Pins().paths))
         call extend(l:items, [['Search project', 'CorporateSafeDashboardSearch'],
                     \ ['Health', 'CorporateSafeHealth'], ['Keyboard shortcuts', 'CorporateSafeShortcuts']])
         " Lowercase f and r already filter and reset all pickers.
-        let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 's', 'h', '?']
+        let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 'o', 's', 'h', '?']
         for l:i in range(len(l:items))
             let l:items[l:i][0] = '[' . l:keys[l:i] . '] ' . l:items[l:i][0]
         endfor

@@ -51,6 +51,9 @@ r	nnoremap <leader>ri :CorporateSafeStatistics<CR>	Summarise search matches
 
 ## P Projects
 P*	nnoremap <leader>a :CorporateSafePalette<CR>	Command palette
+P	nnoremap <leader>Po :CorporateSafeOverview<CR>	Repository overview
+P	nnoremap <leader>Pe :CorporateSafeEntryPoints<CR>	Possible entry points
+P	nnoremap <leader>Pt :CorporateSafeProjectTree<CR>	Browse directory paths
 P	nnoremap <leader>Pd :CorporateSafeDashboard<CR>	Project dashboard
 P	nnoremap <leader>: :CorporateSafeHistory<CR>	Review recent commands
 P	nnoremap <leader>Pf :CorporateSafeFiles<CR>	Browse files (f filters, / searches)
