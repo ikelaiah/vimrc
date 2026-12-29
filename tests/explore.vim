@@ -68,6 +68,20 @@ call feedkeys(" Pk Pw", 'xt')
 CorporateSafeClearTrail
 call assert_false(getline('$') =~# 'main.py')
 call feedkeys('q', 'xt')
+call writefile(['CREATE TABLE dbo.customers (id INT);', 'SELECT * FROM dbo.customers JOIN sales ON 1=1;',
+            \ "SELECT 'FROM fake'; -- JOIN hidden", '/* INSERT INTO nope', 'UPDATE fake */',
+            \ 'UPDATE [dbo].[customers] SET id=1;', 'CALL audit();'], 'orders.sql')
+call feedkeys(' Iuq Iq', 'xt')
+call assert_match('Definitions 1  Reads 2  Writes 1  Calls 1', getline(1))
+call assert_equal(5, len(b:project_rows))
+call feedkeys('q', 'xt')
+CorporateSafeSQL customers
+call assert_equal(3, len(b:project_rows))
+call feedkeys("G\<CR>", 'xt')
+call assert_equal('orders.sql', expand('%:t'))
+call assert_equal(6, line('.'))
+call assert_equal(8, col('.'))
+close
 call assert_equal(prior, getqflist())
 if !empty(v:errors)
     call writefile(v:errors, 'errors.txt')

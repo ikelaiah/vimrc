@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-29
+
+- Explore SQL definitions, reads, writes and calls with Space Iq. Trace a name with Space IQ or :CorporateSafeSQL dbo.customers.
+- Preview or jump to source evidence. This heuristic scans saved .sql files locally without executing queries or connecting to a database.
+
 ## [3.0.0] - 2026-12-29
 
 - Open the integrated exploration workspace with Space Pw. Launch existing investigation tools from the source window.

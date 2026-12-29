@@ -87,3 +87,26 @@ view types in memory. Clear it with `:CorporateSafeClearInvestigations`
 or set the history limit to zero before starting Vim.
 
 [Keyboard reference](keyboard.md) · [Back to overview](../README.md)
+
+## Explore SQL
+
+Press `Space Iq` or select Explore SQL usage in the workspace. The picker
+shows likely definitions, reads, writes and calls in saved .sql files in
+the analysis index. No database is contacted and no statement is executed.
+Press f to filter, p to preview or Enter to jump to the identifier.
+
+Try `:CorporateSafeSQL active_customers` from the demo root. Inspect both
+the view definition and the read. Place the cursor on customers after
+FROM and press `Space IQ` to look up that name. A short name can match
+several schemas. Pass a qualified name such as `:CorporateSafeSQL dbo.customers`
+for a narrower lookup. Names are compared without case or identifier quotes.
+
+The scanner looks for common CREATE, SELECT FROM, JOIN, INSERT INTO,
+UPDATE, DELETE FROM, MERGE INTO, ALTER TABLE, DROP TABLE, TRUNCATE TABLE,
+CALL and EXEC forms. The keyword and target must be on the same line.
+It masks ordinary single-quoted strings, -- comments and block comments.
+Dynamic SQL, CTEs, aliases, embedded queries, nested comments, quoted
+identifiers and dialect-specific syntax can produce missing or misleading
+matches. Verify results against source. Long lines over 4096 bytes are
+omitted. The symbol index limits and exclusions also apply. Use `Space Iu`
+to refresh after external changes.
