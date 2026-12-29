@@ -72,6 +72,40 @@ qa!
         assert (Path(tmp) / 'outside.txt').read_text() == 'cat'
 
     run(r"""
+setlocal readonly
+call feedkeys(" rrcat\<CR>dog\<CR>\<CR>", 'xt')
+call assert_match('protected buffer', join(getline(1,'$')))
+call rename('b.txt', 'moved.txt')
+call delete('c.txt')
+call feedkeys("AAPPLY\<CR>", 'xt')
+call assert_match('0 replacements', getline(1))
+call assert_false(getbufvar(original,'&modified'))
+call delete('moved.txt')
+""")
+    run(r"""
+call feedkeys(" rrcat\<CR>dog\<CR>\<CR>A\<Esc>", 'xt')
+call assert_false(&modified)
+let original_map = maparg('<Esc>', 'c')
+for keys in [" rr\<Esc>", " rrcat\<CR>\<Esc>", " rrcat\<CR>dog\<CR>\<Esc>"]
+    call feedkeys(keys, 'xt')
+    call assert_equal(1, winnr('$'))
+    call assert_equal(original_map, maparg('<Esc>', 'c'))
+endfor
+edit c.txt
+setlocal fixendofline
+call feedkeys(" rrcat\<CR>\<CR>\<C-U>c.txt\<CR>", 'xt')
+call assert_match('^DELETE', getline(1))
+call feedkeys("q rrcat\<CR>dog\<CR>\<C-U>c.txt\<CR>AAPPLY\<CR>q", 'xt')
+call assert_equal('dog', getline(1))
+undo
+call assert_equal('cat', getline(1))
+call assert_true(&fixendofline)
+redo
+write
+call assert_true(&fixendofline)
+call assert_equal(['dog'], readfile('c.txt','b'))
+""")
+    run(r"""
 call feedkeys(" rrcat\<CR>dog\<CR>\<CR>n", 'xt')
 call assert_false(&wrap)
 vertical resize 24

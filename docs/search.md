@@ -47,6 +47,7 @@ filters and quickfix limits. Use a narrow glob. The scan runs synchronously.
 1. Press `Space rr`, enter `customer_id` and press Enter. Alternatively,
    put the cursor on a word and use `Space rw` for whole-word matching.
 2. Enter `client_id` and press Enter. An empty replacement means deletion.
+   Press Esc to cancel at any prompt. An empty replacement confirmed with Enter shows DELETE.
    Both commands match exact case and use literal single-line text.
    Characters such as `&`, `\1` and `\=` have no special meaning.
 3. Enter a project-relative glob such as `queries/**/*.sql`.
@@ -82,6 +83,7 @@ textual and can still include comments and strings.
 settings still apply. Sessions do not preserve unsaved edits. A partial
 operation leaves earlier changes available for review. After an interruption,
 check the file marked interrupted as well as completed files.
+Use normal `:write` so the write hooks can preserve missing final newlines.
 
 The preview skips protected, unsaved, binary, oversized and unreadable files,
 symlinks and paths resolving outside the project. A file that differs from

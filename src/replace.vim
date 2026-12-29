@@ -176,8 +176,10 @@ endfunction
 function! s:RenderChanges() abort
     let b:plan.ready = 0
     let l:view = winsaveview()
-    let l:lines = ['Replace ' . string(b:plan.find) . ' with ' . string(b:plan.replacement),
-                \ 'Space file   x line   c context   [f/]f files   a all   n none   A apply   q cancel', '', '']
+    let l:title = empty(b:plan.replacement) ? 'DELETE ' . string(b:plan.find)
+                \ : 'Replace ' . string(b:plan.find) . ' with ' . string(b:plan.replacement)
+    let l:lines = [l:title,
+                \ 'x line  c context  A apply  q quit', '', '']
     let l:count = 0
     let l:files = 0
     let b:owners = {}
@@ -199,7 +201,7 @@ function! s:RenderChanges() abort
             call add(l:lines, printf('%s %6d + %s', l:mark, l:i + 1, l:change.text))
         endfor
         let l:mark = !l:file.selected ? ' ' : l:file.selected == l:file.count ? 'x' : '-'
-        let l:lines[l:first - 1] = printf('[%s] %d/%d   %s', l:mark, l:file.selected, l:file.count, l:file.path)
+        let l:lines[l:first - 1] = printf('[%s] %d/%d   %s', l:mark, l:file.selected, l:file.count, fnamemodify(l:file.path, ':.'))
         if l:file.selected
             let l:count += l:file.selected
             let l:files += 1
@@ -208,6 +210,7 @@ function! s:RenderChanges() abort
     let b:plan.summary = printf('%d replacement%s in %d file%s', l:count, l:count == 1 ? '' : 's',
                 \ l:files, l:files == 1 ? '' : 's')
     let l:lines[2] = b:plan.summary . ' selected'
+    let l:lines[3] = 'Space file  a all  n none  [f/]f files'
     call extend(l:lines, map(copy(b:plan.skips), '"Skipped: " . v:val'))
     setlocal modifiable
     call setline(1, l:lines)
@@ -327,7 +330,7 @@ function! s:ApplyFile(file) abort
         endif
     endfor
     if !getbufvar(l:b, '&endofline') && !empty(a:file.raw[-1])
-        call setbufvar(l:b, '&fixendofline', 0)
+        call setbufvar(l:b, 'preserve_missing_eol', 1)
     endif
     call setbufvar(l:b, '&buflisted', 1)
     " One call creates one undo block per file. No :write or :substitute.
@@ -348,7 +351,13 @@ function! s:ApplyChanges() abort
         echom 'Select at least one file'
         return
     endif
-    if input(l:plan.summary . '. Type APPLY for buffer edits only: ') !=# 'APPLY'
+    try
+        let l:confirmation = s:ReplacementInput(l:plan.summary . '. Type APPLY for buffer edits only: ', '')
+    catch /^Replacement cancelled$\|^Vim:Interrupt$/
+        close
+        return
+    endtry
+    if l:confirmation !=# 'APPLY'
         echom 'No changes applied'
         return
     endif
@@ -388,14 +397,66 @@ function! s:ApplyChanges() abort
     normal! gg
 endfunction
 
-function! s:PromptReplace(word) abort
-    let l:text = a:word ? s:CursorWord() : input('Find exact text: ')
-    if empty(l:text)
-        return
+" Limit the missing-final-newline exception to a normal buffer write.
+function! s:PrepareReplacementWrite() abort
+    if get(b:, 'preserve_missing_eol', 0) && !&l:endofline && &l:fixendofline && &l:modified
+        let b:restore_fixeol = 1
+        setlocal nofixendofline
     endif
-    let l:replacement = input('Replace with (empty deletes): ')
-    let l:glob = input('Project files: ', g:corporate_safe_search_glob)
-    call s:ReplacePlan(l:text, l:replacement, l:glob, a:word)
+endfunction
+
+function! s:FinishReplacementWrite() abort
+    if get(b:, 'restore_fixeol', 0)
+        setlocal fixendofline
+        unlet b:restore_fixeol
+    endif
+endfunction
+
+augroup CorporateSafeReplacementWrite
+    autocmd!
+    autocmd BufWritePre * call s:PrepareReplacementWrite()
+    autocmd BufWritePost,BufLeave,CursorMoved,InsertEnter * if exists('b:restore_fixeol') | call s:FinishReplacementWrite() | endif
+    autocmd BufReadPost * unlet! b:preserve_missing_eol
+augroup END
+
+function! s:CancelReplacement() abort
+    let s:replace_cancelled = 1
+    return "\<C-U>\<CR>"
+endfunction
+
+function! s:ReplacementInput(prompt, default) abort
+    let l:old = maparg('<Esc>', 'c', 0, 1)
+    if get(l:old, 'buffer', 0) && !exists('*mapset')
+        throw 'Replacement cancelled'
+    endif
+    let s:replace_cancelled = 0
+    try
+        cnoremap <nowait> <buffer> <expr> <Esc> <SID>CancelReplacement()
+        let l:answer = input(a:prompt, a:default)
+    finally
+        cunmap <buffer> <Esc>
+        if get(l:old, 'buffer', 0)
+            call mapset('c', 0, l:old)
+        endif
+    endtry
+    if s:replace_cancelled
+        throw 'Replacement cancelled'
+    endif
+    return l:answer
+endfunction
+
+function! s:PromptReplace(word) abort
+    try
+        let l:text = a:word ? s:CursorWord() : s:ReplacementInput('Find exact text: ', '')
+        if empty(l:text)
+            return
+        endif
+        let l:replacement = s:ReplacementInput('Replace with (Enter empty deletes, Esc cancels): ', '')
+        let l:glob = s:ReplacementInput('Project files: ', g:corporate_safe_search_glob)
+        call s:ReplacePlan(l:text, l:replacement, l:glob, a:word)
+    catch /^Replacement cancelled$\|^Vim:Interrupt$/
+        echom 'Replacement cancelled'
+    endtry
 endfunction
 
 command! CorporateSafeReplace call <SID>PromptReplace(0)
