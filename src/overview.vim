@@ -18,6 +18,7 @@ function! s:Landmark(path) abort
 endfunction
 
 function! s:OverviewRows(scan, mode) abort
+    " Classify only newly discovered paths when resuming a scan.
     let l:groups = {}
     let l:types = {}
     let l:rows = []
@@ -26,7 +27,10 @@ function! s:OverviewRows(scan, mode) abort
         let l:ext = tolower(fnamemodify(l:name, ':e'))
         let l:ext = empty(l:ext) ? 'other' : l:ext
         let l:types[l:ext] = get(l:types, l:ext, 0) + 1
-        let l:kind = s:Landmark(l:name)
+        if !has_key(l:item, 'landmark')
+            let l:item.landmark = s:Landmark(l:name)
+        endif
+        let l:kind = l:item.landmark
         if a:mode ==# 'entries' && l:kind !=# 'possible entry'
             continue
         endif
@@ -65,7 +69,15 @@ function! s:Overview(mode) abort
     let l:scan = s:NewScan(s:ProjectRoot(), l:batch > 0 ? min([l:batch, 500]) : 200,
                 \ l:max > 0 ? l:max : 5000, get(g:, 'corporate_safe_picker_exclude', []), '', 0)
     call s:ScanBatch(l:scan)
+    " Allow one extra bounded step when a wide root held only directories.
+    if empty(l:scan.rows) && !l:scan.done && len(l:scan.dirs) > 1
+        call s:ScanBatch(l:scan)
+    endif
     let [l:title, l:rows] = s:OverviewRows(l:scan, a:mode)
+    if empty(l:rows) && l:scan.done
+        echom l:title . ' - no matching files'
+        return
+    endif
     call s:ProjectList(l:title, l:rows, l:scan)
     let b:overview = a:mode
 endfunction

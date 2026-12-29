@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-29
+
+- Try one extra bounded discovery step when a wide root yields no files. Cache filename classifications during exploration.
+- Add a reproducible Linux overview benchmark for 1000, 10000 and 50000 files and an empty-result diagnostic.
+
 ## [2.9.0] - 2026-12-29
 
 - Open the guided tour with Space Pg. Use Space Po, Pe and Pt in the project shortcut group for landmarks, entry points and paths.

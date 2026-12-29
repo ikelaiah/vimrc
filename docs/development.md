@@ -118,3 +118,12 @@ platforms enabled and wait for the merge commit checks before publishing.
 Each main commit has its own concurrency group. Superseded PR runs cancel
 automatically. Smoke tests run on PRs and main and include timings in the
 Actions summary.
+
+## Measure the overview
+
+Run `python3 tests/overview_benchmark.py` on Linux with space for 50,000
+temporary empty files. It reports process launch including exit, rows on
+the first screen, time to render, time to resume, time to close and peak
+resident memory. Compare row counts as well as latency. Directory layout
+and filesystem caching can change results substantially. A wide root can
+use a second bounded step if the initial scan only queues directories.
