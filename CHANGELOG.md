@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-29
+
+- Escape cancels replacement prompts. Empty input followed by Enter explicitly previews deletion.
+- Preserve missing final newlines during normal writes without leaving fixendofline disabled after undo.
+- Use compact controls and relative filenames in the review window.
+
 ## [2.8.0] - 2026-12-29
 
 - Review project replacements line by line with Space rr or Space rw. Press x to toggle all matches on one line, c for original context and [f or ]f to move between file headers.
