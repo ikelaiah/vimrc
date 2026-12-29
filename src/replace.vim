@@ -154,7 +154,7 @@ function! s:ReplacePlan(text, replacement, glob, word) abort
         return
     endif
     botright new
-    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nomodeline undolevels=-1
+    setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted nomodeline nowrap undolevels=-1
     let b:plan = {'files': l:files, 'skips': l:skips, 'find': a:text, 'replacement': a:replacement}
     nnoremap <silent> <nowait> <buffer> <Space> :call <SID>SelectChanges(-1)<CR>
     " Buffered keystrokes can otherwise resolve to the global save/close mappings.

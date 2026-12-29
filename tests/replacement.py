@@ -73,6 +73,8 @@ qa!
 
     run(r"""
 call feedkeys(" rrcat\<CR>dog\<CR>\<CR>n", 'xt')
+call assert_false(&wrap)
+vertical resize 24
 call feedkeys("jx", 'xt')
 call assert_match('2 replacements in 1 file', getline(3))
 call assert_match('^\[-\] 2/5', getline(5))
