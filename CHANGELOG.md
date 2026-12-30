@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-30
+
+- Record a finding with `Space Pn`, browse it with `Space PN` and preview a Markdown report with `Space PX`. [Try the customer investigation](https://ikelaiah.github.io/vimrc/3.3.0/notebook.html).
+- Trail pins and notes check saved file content before jumping. Changed, missing and unverifiable locations stay visible for review.
+- Notes stay in memory by default. Opt in to per-project JSON storage to resume across restarts. Private mode disables the notebook.
+
 ## [3.2.2] - 2026-12-30
 
 - Choose Classic, Paper, E-ink or Glassmorphic from the documentation style selector. Use Mode separately for System, Light or Dark.
