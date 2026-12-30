@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-30
+
+- Press `Space Ph` to inspect maintenance markers, uncertain imports, shared dependencies, large files and candidate tests.
+- Drill into saved evidence or draft a location-only Markdown inventory. Index limits and unsaved maintenance files are flagged.
+
 ## [3.6.0] - 2026-12-30
 
 - Start or resume guided investigation checklists with `Space Pb`. Track steps separately in each Vim tab and define personal sequences of supported actions.

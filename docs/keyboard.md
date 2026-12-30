@@ -84,6 +84,7 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | `Space Pb` | Resume investigation playbooks |
 | `Space Px` | Inspect repository import evidence |
 | `Space PM` | Navigate the dependency map |
+| `Space Ph` | Assess repository maintenance |
 | `Space Po` | Repository overview |
 | `Space Pe` | Possible entry points |
 | `Space Pt` | Browse directory paths |

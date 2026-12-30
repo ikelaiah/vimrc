@@ -10,6 +10,7 @@ function! s:WorkspaceActions() abort
                 \ ['File picker', 'CorporateSafeFiles'],
                 \ ['Architecture', 'CorporateSafeArchitecture'],
                 \ ['Dependency map', 'CorporateSafeMap'],
+                \ ['Repository assessment', 'CorporateSafeAssessment'],
                 \ ['Maintenance queue', 'CorporateSafeMaintenance'],
                 \ ['Explore SQL usage', 'CorporateSafeSQL'],
                 \ ['Project symbols', 'CorporateSafeSymbols'],

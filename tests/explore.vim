@@ -147,6 +147,18 @@ call feedkeys(" PNd", 'xt')
 call assert_equal('main.py', expand('%:t'))
 unlet g:corporate_safe_notebook_limit
 CorporateSafeClearTrail
+let g:corporate_safe_assessment_bytes = 1
+call feedkeys(" Ph", 'xt')
+call assert_equal(5, len(b:project_rows))
+call assert_true(len(b:project_rows[3].items) > 0)
+call assert_match('unsaved files skipped', getline(1))
+call feedkeys("j\<CR>", 'xt')
+call assert_match('ambiguous', getline(1))
+call feedkeys("qrm", 'xt')
+call assert_equal('# Repository assessment', getline(1))
+call assert_notmatch('remove shim', join(getline(1,'$')))
+close
+call feedkeys('q', 'xt')
 call assert_equal(prior, getqflist())
 if !empty(v:errors)
     call writefile(v:errors, 'errors.txt')

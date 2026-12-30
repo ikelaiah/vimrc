@@ -63,6 +63,7 @@ P	nnoremap <leader>Pg :CorporateSafeGuide<CR>	Guided repository exploration
 P	nnoremap <leader>Pb :CorporateSafePlaybooks<CR>	Resume investigation playbooks
 P	nnoremap <leader>Px :CorporateSafeArchitecture<CR>	Inspect repository import evidence
 P	nnoremap <leader>PM :CorporateSafeMap<CR>	Navigate the dependency map
+P	nnoremap <leader>Ph :CorporateSafeAssessment<CR>	Assess repository maintenance
 P	nnoremap <leader>Po :CorporateSafeOverview<CR>	Repository overview
 P	nnoremap <leader>Pe :CorporateSafeEntryPoints<CR>	Possible entry points
 P	nnoremap <leader>Pt :CorporateSafeProjectTree<CR>	Browse directory paths
