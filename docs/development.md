@@ -62,6 +62,29 @@ together. The distribution test exercises stale output, duplicate bindings,
 repeatable ZIPs and standalone startup. CI also runs the smoke and platform
 suites. Development tools and source modules stay out of the runtime file.
 
+## Build the searchable guides
+
+Use Python 3.12 in a virtual environment. Only documentation builds and
+release publishing require DocSprout. From a full clone with release tags, run
+
+```sh
+python3 -m pip install -r scripts/docs-requirements.txt
+scripts/build.sh --check --package
+python3 scripts/docs.py --history
+```
+
+Open `build-temp/pages/index.html` or extract the docs ZIP from `dist/`.
+Edit the Markdown in docs and add new pages to `docs/layout.json`.
+The build stages the README and changelog, checks local links and search
+coverage, and compares the offline files with the site.
+
+Set Settings → Pages → Source to GitHub Actions. On main, the DocSprout
+workflow publishes the current guides at [the site root](https://ikelaiah.github.io/vimrc/)
+and a snapshot under the VERSION number, for example
+[3.2.1](https://ikelaiah.github.io/vimrc/3.2.1/). It rebuilds earlier editions
+from merged release tags starting with v3.2.1. Omit `--history` for a local
+build of just the current edition.
+
 ## Release procedure
 
 1. Update VERSION, the changelog, README badge and pinned download links.
@@ -71,11 +94,11 @@ suites. Development tools and source modules stay out of the runtime file.
    have a fixed order, timestamp and permissions. The offline ZIP includes
    the docs, screenshots, example, changelog, version and license.
 3. After merge, fetch origin and check out the tested main commit in a clean
-   Linux clone. With release authorization, GitHub CLI and sha256sum, run
+   Linux clone with the documentation dependencies installed. With release authorization, GitHub CLI and sha256sum, run
    `scripts/release.sh "Release title"`. The script verifies the build,
-   derives release notes from the changelog and publishes the three files
+   derives release notes from the changelog and publishes both ZIPs, both Vim files and SHA256SUMS
    at the checked-out commit. The distribution check has read-only repository access.
-4. Verify the tag against the merge SHA. Download all three release assets
+4. Verify the tag against the merge SHA. Download all five release assets
    into a new directory and verify the hashes using the
    [installation instructions](installation.md#verify-a-release).
 

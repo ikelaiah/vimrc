@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '3.2.0'
+let g:corporate_safe_vim_version = '3.2.1'
 let s:distribution_path = expand('<sfile>:p')
 
 " Source: src/profiles.vim

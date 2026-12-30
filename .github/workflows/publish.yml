@@ -28,6 +28,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - run: python3 -m pip install -r scripts/docs-requirements.txt
       - name: Verify the distribution at the requested revision
         run: |
           scripts/build.sh --check

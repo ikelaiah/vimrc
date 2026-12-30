@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-30
+
+- Start with a task, follow the Python-to-SQL demo and search the [online guides](https://ikelaiah.github.io/vimrc/).
+- Download the separate documentation ZIP, extract it and open index.html for offline search. No Vim settings or mappings changed.
+
 ## [3.2.0] - 2026-12-29
 
 - Review saved maintenance notes with Space Im or from the exploration workspace. Filter, preview and inspect source while retaining the queue.
