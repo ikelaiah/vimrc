@@ -4,6 +4,7 @@ let s:trail = []
 function! s:WorkspaceActions() abort
     return [
                 \ ['Guide', 'CorporateSafeGuide'],
+                \ ['Investigation notebook', 'CorporateSafeNotebook'],
                 \ ['Overview', 'CorporateSafeOverview'],
                 \ ['File picker', 'CorporateSafeFiles'],
                 \ ['Architecture', 'CorporateSafeArchitecture'],
@@ -55,7 +56,7 @@ function! s:DrawWorkspace() abort
     if s:TrailLimit() > 0
         call extend(l:rows, ['', 'Trail   Space Pk pin   d drop'])
         for l:item in s:trail
-            call add(l:rows, printf('  %s:%d', fnamemodify(l:item.path, ':t'), l:item.line))
+            call add(l:rows, printf('  %s:%d', fnamemodify(l:item.path, ':t'), l:item.line) . s:NoteSuffix(l:item))
             let b:workspace_rows[len(l:rows)] = l:item
         endfor
     else
