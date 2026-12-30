@@ -101,8 +101,8 @@ endfunction
 command! CorporateSafeDependencies call <SID>Dependencies(expand('%:p'))
 
 " Keep the source statement as the primary location, including unknowns.
-function! s:Architecture() abort
-    let l:index = s:SymbolIndex(0)
+function! s:ImportGraph(refresh) abort
+    let l:index = s:SymbolIndex(a:refresh)
     let l:map = s:ModuleMap(l:index)
     let l:rows = []
     let l:counts = {'local': 0, 'possible': 0, 'ambiguous': 0, 'unresolved': 0}
@@ -136,6 +136,7 @@ function! s:Architecture() abort
             endif
             let l:counts[l:kind] += 1
             let l:row = s:SourceRow(l:file, l:line, l:n, l:name, l:kind)
+            let l:row.target = len(l:paths) == 1 ? l:paths[0] : ''
             let l:row.label = printf('[%s] %s:%d -> %s', l:kind, fnamemodify(l:file, ':.'), l:n, l:destination)
             call add(l:rows, l:row)
         endfor
@@ -146,7 +147,12 @@ function! s:Architecture() abort
     endfor
     let l:title = printf('Architecture%s  %d local  %d possible  %d ambiguous  %d unresolved',
                 \ l:partial ? ' [partial]' : '', l:counts.local, l:counts.possible, l:counts.ambiguous, l:counts.unresolved)
-    call s:ProjectList(l:title, l:rows)
+    return {'rows':l:rows, 'title':l:title, 'counts':l:counts, 'partial':l:partial, 'files':l:index.files}
+endfunction
+
+function! s:Architecture() abort
+    let l:graph = s:ImportGraph(0)
+    call s:ProjectList(l:graph.title, l:graph.rows)
 endfunction
 
 function! s:Guide() abort

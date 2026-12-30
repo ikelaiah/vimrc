@@ -61,6 +61,7 @@ P	nnoremap <leader>PX :CorporateSafeExportNotebook<CR>	Preview notebook as Markd
 P	nnoremap <leader>PN :CorporateSafeNotebook<CR>	Browse investigation notes
 P	nnoremap <leader>Pg :CorporateSafeGuide<CR>	Guided repository exploration
 P	nnoremap <leader>Px :CorporateSafeArchitecture<CR>	Inspect repository import evidence
+P	nnoremap <leader>PM :CorporateSafeMap<CR>	Navigate the dependency map
 P	nnoremap <leader>Po :CorporateSafeOverview<CR>	Repository overview
 P	nnoremap <leader>Pe :CorporateSafeEntryPoints<CR>	Possible entry points
 P	nnoremap <leader>Pt :CorporateSafeProjectTree<CR>	Browse directory paths

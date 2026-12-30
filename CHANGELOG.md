@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-30
+
+- Follow incoming and outgoing imports with `Space PM`. Inspect the statement behind a link, retrace your steps and refresh after edits.
+- The map shares evidence with the existing architecture list and keeps ambiguous paths visible.
+
 ## [3.4.0] - 2026-12-30
 
 - Review unstaged changes with `Space Gi` and staged snapshots with `Space GI`. Inspect potential callers, references, imports and test candidates.
