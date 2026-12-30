@@ -1,5 +1,7 @@
 ### Optional Git Workflow
 
+[Review staged or unstaged impact](change-review.md) and draft a checklist.
+
 Git support is plugin-free and optional. Vim starts normally without `git`; the mappings below shell out to the installed `git` executable only when invoked.
 
 | Action | Shortcut / command |

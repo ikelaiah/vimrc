@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-30
+
+- Review unstaged changes with `Space Gi` and staged snapshots with `Space GI`. Inspect potential callers, references, imports and test candidates.
+- Track reviewed files, record findings and draft a Markdown checklist. Git and Vim job support are optional for other features.
+
 ## [3.3.0] - 2026-12-30
 
 - Record a finding with `Space Pn`, browse it with `Space PN` and preview a Markdown report with `Space PX`. [Try the customer investigation](https://ikelaiah.github.io/vimrc/3.3.0/notebook.html).

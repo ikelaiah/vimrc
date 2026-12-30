@@ -183,6 +183,10 @@ function! s:ReviewAction(key) abort
             echo 'Review refreshed. Marks reset.'
             return
         endif
+        if a:key ==# 'm'
+            call s:ReviewReport()
+            return
+        endif
         if a:key ==# 'u'
             let b:pending = !b:pending
             call s:DrawReview()
@@ -193,7 +197,17 @@ function! s:ReviewAction(key) abort
             return
         endif
         let l:file = l:row.file
-        if a:key ==# 'x'
+        if a:key ==# 'n'
+            let l:path = s:ProjectRoot() . '/' . l:file.name
+            if b:review.staged || !l:file.regular || l:file.binary || !s:InsideProject(l:path)
+                        \ || getftype(l:path) !=# 'file' || getbufvar(bufnr(l:path), '&modified', 0)
+                echo 'Annotate a saved working file, not a snapshot'
+                return
+            endif
+            execute 'split ' . fnameescape(l:path)
+            call cursor(max([1, get(get(l:file.hunks, 0, []), 0, 1)]), 1)
+            call s:Annotate()
+        elseif a:key ==# 'x'
             let l:file.done = !l:file.done
             call s:DrawReview()
         elseif a:key ==# 'c'
@@ -233,9 +247,9 @@ function! s:Review(staged) abort
         call s:ProjectList('Change impact', [{'label':'Loading'}])
         let b:review = l:data
         let b:pending = 0
-        let b:analysis_hint = 'p preview  d diff  c calls  a refs  t tests  i imports  x mark  u pending  f filter  r refresh  q close'
+        let b:analysis_hint = 'p preview  d diff  c calls  a refs  t tests  i imports  x mark  u pending  n note  m report  f filter  r refresh  q close'
         setlocal wrap nolist
-        for l:key in split('p d c a t i x u r')
+        for l:key in split('p d c a t i x u r n m')
             execute 'nnoremap <silent> <buffer> ' . l:key . ' :call <SID>ReviewAction("' . l:key . '")<CR>'
         endfor
         nnoremap <silent> <buffer> <CR> :call <SID>ReviewAction('open')<CR>
@@ -247,3 +261,27 @@ endfunction
 
 command! CorporateSafeReview call <SID>Review(0)
 command! CorporateSafeReviewStaged call <SID>Review(1)
+
+function! s:ReviewReport() abort
+    let l:data = b:review
+    let l:lines = ['# Change impact review', '', l:data.staged ? 'Staged changes' : 'Unstaged changes',
+                \ '', 'Candidate matches only. Test coverage has not been measured.']
+    if l:data.partial
+        call add(l:lines, 'Partial analysis. Check the remaining changes separately.')
+    endif
+    call extend(l:lines, ['', '## Review checklist', ''])
+    for l:file in l:data.files
+        call add(l:lines, '- [' . (l:file.done ? 'x' : ' ') . '] ' . l:file.kind . ' ' .
+                    \ escape(l:file.name, '\`*_[]<>!&'))
+        for l:name in l:file.names
+            call add(l:lines, '  - ' . l:name . (l:file.ambiguous ? ' (check ambiguous definitions)' : ''))
+        endfor
+        call add(l:lines, printf('  - %d possible calls, %d references, %d candidate tests',
+                    \ len(l:file.calls), len(l:file.refs), len(l:file.tests)))
+        for l:test in sort(keys(l:file.tests))
+            call add(l:lines, '  - ' . escape(l:test, '\`*_[]<>!&'))
+        endfor
+    endfor
+    call extend(l:lines, ['', '## Follow-up', ''])
+    call s:DraftMarkdown(l:lines)
+endfunction
