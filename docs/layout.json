@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "home": {
+    "path": "start.md"
+  },
+  "unlisted": "exclude",
+  "navigation": [
+    {
+      "title": "Start here",
+      "pages": [
+        {
+          "path": "start.md",
+          "title": "Choose a task"
+        },
+        {
+          "path": "installation.md",
+          "title": "Install or upgrade"
+        },
+        {
+          "path": "getting-started.md",
+          "title": "First editing session"
+        },
+        {
+          "path": "vscode-transition.md",
+          "title": "Coming from VS Code"
+        }
+      ]
+    },
+    {
+      "title": "Explore a repository",
+      "pages": [
+        {
+          "path": "learning-a-codebase.md",
+          "title": "Follow the demo"
+        },
+        {
+          "path": "projects.md",
+          "title": "Browse a project"
+        },
+        {
+          "path": "investigation.md",
+          "title": "Trace calls and SQL"
+        },
+        {
+          "path": "legacy-navigation.md",
+          "title": "Navigate legacy code"
+        }
+      ]
+    },
+    {
+      "title": "Review and change code",
+      "pages": [
+        {
+          "path": "search.md",
+          "title": "Search and replace"
+        },
+        {
+          "path": "maintenance.md",
+          "title": "Review maintenance notes"
+        },
+        {
+          "path": "git-workflow.md",
+          "title": "Review Git changes"
+        }
+      ]
+    },
+    {
+      "title": "Customise Vim",
+      "pages": [
+        {
+          "path": "profiles.md",
+          "title": "Choose a profile"
+        },
+        {
+          "path": "personalisation.md",
+          "title": "Personalise in five minutes"
+        },
+        {
+          "path": "configuration.md",
+          "title": "All settings"
+        }
+      ]
+    },
+    {
+      "title": "Quick reference",
+      "pages": [
+        {
+          "path": "keyboard.md",
+          "title": "Keyboard reference"
+        },
+        {
+          "path": "shortcuts.md",
+          "title": "Shortcut workflows"
+        },
+        {
+          "path": "troubleshooting.md",
+          "title": "Troubleshooting"
+        },
+        {
+          "path": "migration.md",
+          "title": "Migrate older installs"
+        }
+      ]
+    },
+    {
+      "title": "Deployment and development",
+      "pages": [
+        {
+          "path": "corporate-policy.md",
+          "title": "Corporate policy"
+        },
+        {
+          "path": "portability.md",
+          "title": "Platform support"
+        },
+        {
+          "path": "audit.md",
+          "title": "Audit the configuration"
+        },
+        {
+          "path": "development.md",
+          "title": "Contribute"
+        }
+      ]
+    },
+    {
+      "title": "Project",
+      "pages": [
+        {
+          "path": "README.md",
+          "title": "Project overview",
+          "source": "root"
+        },
+        {
+          "path": "releases.md",
+          "title": "Release notes"
+        }
+      ]
+    }
+  ]
+}

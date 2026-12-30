@@ -135,6 +135,8 @@ list, so ordinary line movements do not create entries.
 
 ## Learn the layout
 
+![Project overview](../assets/overview.png)
+
 From the dashboard press o, or press `Space Po` in a file. This on-demand
 view groups paths by filename and shows the five most frequent extensions.
 Entry points are guesses. Press p to preview, Enter to open, f to filter,

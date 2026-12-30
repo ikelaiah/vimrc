@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "Corporate-Safe Vim",
+    "description": "Explore legacy code, trace dependencies and review changes in stock Vim.",
+    "repository_url": "https://github.com/ikelaiah/vimrc"
+  },
+  "theme": {
+    "accent": "#166534",
+    "accent_secondary": "#0f766e"
+  }
+}

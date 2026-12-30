@@ -40,6 +40,8 @@ Avoid searching for secrets if these histories are visible to others.
 
 ## Review a replacement
 
+![Selecting lines in the preview](../assets/replacement.png)
+
 **Replacement uses the startup project root shown in `:CorporateSafeHealth`.**
 It scans the relative glob you enter independently of search results, picker
 filters and quickfix limits. Use a narrow glob. The scan runs synchronously.
