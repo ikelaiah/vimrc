@@ -1,5 +1,8 @@
 " Read disk content only. Never :edit a file just to preview it.
 function! s:PreviewLines(path, row) abort
+    if has_key(a:row, 'note') && !s:NoteReady(a:row.note)
+        return ['Verify this location before previewing it.']
+    endif
     let l:size = getfsize(a:path)
     if getftype(a:path) !=# 'file' || l:size < 0 || !filereadable(a:path)
         return ['Unavailable or not a regular file']

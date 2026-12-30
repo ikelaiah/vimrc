@@ -35,7 +35,8 @@ function! s:PinLocation() abort
         return
     endif
     let l:item = {'path': l:path, 'line': line('.'), 'col': col('.')}
-    call filter(s:trail, 'v:val !=# l:item')
+    call filter(s:trail, 'v:val.path !=# l:path || v:val.line != l:item.line || v:val.col != l:item.col')
+    let l:item.stamp = &modified ? '' : s:NoteStamp(l:path)
     call insert(s:trail, l:item)
     let s:trail = s:trail[:s:TrailLimit()-1]
     call s:RefreshWorkspace()
@@ -55,8 +56,9 @@ function! s:DrawWorkspace() abort
     endfor
     if s:TrailLimit() > 0
         call extend(l:rows, ['', 'Trail   Space Pk pin   d drop'])
+        let l:cache = {}
         for l:item in s:trail
-            call add(l:rows, printf('  %s:%d', fnamemodify(l:item.path, ':t'), l:item.line) . s:NoteSuffix(l:item))
+            call add(l:rows, printf('  [%s] %s:%d', s:NoteStatus(l:item, l:cache), fnamemodify(l:item.path, ':t'), l:item.line) . s:NoteSuffix(l:item))
             let b:workspace_rows[len(l:rows)] = l:item
         endfor
     else
@@ -90,6 +92,10 @@ function! s:WorkspaceSelect(drop) abort
     if has_key(l:item, 'path') && (!filereadable(l:item.path) || !s:InsideProject(l:item.path)
                 \ || getftype(l:item.path) !=# 'file' || index(s:trail, l:item) < 0)
         echo 'Location unavailable. Press d to remove it.'
+        return
+    endif
+    if has_key(l:item, 'path') && s:NoteStatus(l:item, {}) !=# 'OK'
+        echo 'Verify the source and pin the location again.'
         return
     endif
     if !win_gotoid(get(t:, 'explorer_source', 0)) || !empty(&buftype)
