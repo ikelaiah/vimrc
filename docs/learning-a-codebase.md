@@ -1,9 +1,28 @@
 # Learn a codebase
 
-From the repository or extracted ZIP, change into demo/legacy-app. Start
-Vim with your installed configuration using `vim main.py`. With the ZIP
-you can also use `vim -u ../../.vimrc main.py`. No project scripts need
-to run. Keep the project root as the startup directory.
+Trace a customer lookup from Python to SQL and find a missing test case.
+You only need Vim. The demo runs without a database or Python interpreter.
+
+## Open the demo
+
+[Download the configuration ZIP](https://github.com/ikelaiah/vimrc/releases/latest)
+named `corporate-safe-vim-<version>.zip` and extract it. The separate docs
+ZIP contains the guides only. If you already have the repository, use that
+folder instead.
+
+Open a terminal in the extracted folder or repository. Run these commands
+to use the bundled vimrc for this session and keep your own settings intact.
+
+```sh
+cd demo/legacy-app
+vim -u ../../.vimrc main.py
+```
+
+If you installed Corporate-Safe Vim, use `vim main.py` from the same demo
+directory. You should see a call to `show_customer(42)`. Press Esc to
+enter Normal mode. Type each shortcut one key at a time, matching the case.
+
+## Follow the customer lookup
 
 1. Press `Space Pg` for the guide. Choose the first step and look for
    README.md. Press p to preview and q to close. Press `Space Pt` to
@@ -21,7 +40,6 @@ to run. Keep the project root as the startup directory.
 6. Use `Space fT` to look for maintenance notes. Before changing code,
    place the cursor on a name and press `Space Ia` to review impact.
    Use `Space rw` to preview a rename. Press q to leave without applying.
-
 7. [Record the evidence and export a report](notebook.md#walkthrough-with-the-legacy-app)
    comparing inactive customer handling in Python, SQL and the tests.
 
