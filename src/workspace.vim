@@ -2,15 +2,12 @@
 let s:trail = []
 
 function! s:WorkspaceActions() abort
+    let l:tasks = map(s:ProjectTasks(), 'v:val[1:]')
     return [
-                \ ['Guide', 'CorporateSafeGuide'],
-                \ ['Investigation notebook', 'CorporateSafeNotebook'],
-                \ ['Playbooks', 'CorporateSafePlaybooks'],
+                \ ['Guide', 'CorporateSafeGuide']] + l:tasks + [
                 \ ['Overview', 'CorporateSafeOverview'],
                 \ ['File picker', 'CorporateSafeFiles'],
                 \ ['Architecture', 'CorporateSafeArchitecture'],
-                \ ['Dependency map', 'CorporateSafeMap'],
-                \ ['Repository assessment', 'CorporateSafeAssessment'],
                 \ ['Maintenance queue', 'CorporateSafeMaintenance'],
                 \ ['Explore SQL usage', 'CorporateSafeSQL'],
                 \ ['Project symbols', 'CorporateSafeSymbols'],

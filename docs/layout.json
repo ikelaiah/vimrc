@@ -23,6 +23,10 @@
         {
           "path": "vscode-transition.md",
           "title": "Coming from VS Code"
+        },
+        {
+          "path": "tasks.md",
+          "title": "Dashboard shortcuts"
         }
       ]
     },

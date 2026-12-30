@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '3.7.0'
+let g:corporate_safe_vim_version = '4.0.0'
 let s:distribution_path = expand('<sfile>:p')
 
 " Source: src/profiles.vim
@@ -2033,20 +2033,38 @@ command! CorporateSafeOverview call <SID>Overview('Overview')
 command! CorporateSafeEntryPoints call <SID>Overview('entries')
 command! CorporateSafeProjectTree call <SID>Overview('tree')
 
+" Source: src/tasks.vim
+" Shared task shortcuts, labels and commands for the dashboard, palette and workspace.
+function! s:ProjectTasks() abort
+    let l:tasks = [
+                \ ['B', 'Resume playbooks', 'CorporateSafePlaybooks'],
+                \ ['M', 'Dependency map', 'CorporateSafeMap'],
+                \ ['H', 'Repository assessment', 'CorporateSafeAssessment']]
+    if s:NoteLimit() > 0
+        call extend(l:tasks, [
+                    \ ['n', 'Annotate source', 'CorporateSafeNote'],
+                    \ ['N', 'Investigation notebook', 'CorporateSafeNotebook'],
+                    \ ['X', 'Draft findings report', 'CorporateSafeExportNotebook']])
+    endif
+    if exists('*job_start') && executable('git')
+        call extend(l:tasks, [
+                    \ ['i', 'Review unstaged changes', 'CorporateSafeReview'],
+                    \ ['I', 'Review staged changes', 'CorporateSafeReviewStaged']])
+    endif
+    return l:tasks
+endfunction
+
 " Source: src/workspace.vim
 " One optional panel per tab. Only an explicit pin records a location.
 let s:trail = []
 
 function! s:WorkspaceActions() abort
+    let l:tasks = map(s:ProjectTasks(), 'v:val[1:]')
     return [
-                \ ['Guide', 'CorporateSafeGuide'],
-                \ ['Investigation notebook', 'CorporateSafeNotebook'],
-                \ ['Playbooks', 'CorporateSafePlaybooks'],
+                \ ['Guide', 'CorporateSafeGuide']] + l:tasks + [
                 \ ['Overview', 'CorporateSafeOverview'],
                 \ ['File picker', 'CorporateSafeFiles'],
                 \ ['Architecture', 'CorporateSafeArchitecture'],
-                \ ['Dependency map', 'CorporateSafeMap'],
-                \ ['Repository assessment', 'CorporateSafeAssessment'],
                 \ ['Maintenance queue', 'CorporateSafeMaintenance'],
                 \ ['Explore SQL usage', 'CorporateSafeSQL'],
                 \ ['Project symbols', 'CorporateSafeSymbols'],
@@ -2948,6 +2966,7 @@ function! s:Palette(dashboard) abort
     call add(l:items, ['Guided exploration', 'CorporateSafeGuide'])
     call add(l:items, ['Architecture evidence', 'CorporateSafeArchitecture'])
     call add(l:items, ['Exploration workspace', 'CorporateSafeWorkspace'])
+    let l:tasks = s:ProjectTasks()
     let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
     if a:dashboard
         let l:title = &columns < 80 ? 'Project: ' . fnamemodify(s:ProjectRoot(), ':t') : l:title
@@ -2956,20 +2975,38 @@ function! s:Palette(dashboard) abort
                     \ ['Health', 'CorporateSafeHealth'], ['Keyboard shortcuts', 'CorporateSafeShortcuts']])
         " Lowercase f and r already filter and reset all pickers.
         let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 'o', 'g', 'x', 'w', 's', 'h', '?']
+        let l:task_count = len(l:tasks)
+        call extend(l:keys, map(copy(l:tasks), 'v:val[0]'))
+        call extend(l:items, map(l:tasks, 'v:val[1:]'))
         for l:i in range(len(l:items))
             let l:items[l:i][0] = '[' . l:keys[l:i] . '] ' . l:items[l:i][0]
         endfor
+    else
+        call extend(l:items, map(l:tasks, 'v:val[1:]'))
     endif
     call s:ProjectList(l:title, map(l:items, '{"label": v:val[0], "action": v:val[1]}'))
     if a:dashboard
+        let b:analysis_hint = 'Tab task view  f filter  r reset  Enter choose  q close'
+        let b:dashboard_rows = b:all_rows
+        let b:task_count = l:task_count
+        let b:task_view = 0
+        nnoremap <silent> <buffer> <Tab> :call <SID>ToggleTasks()<CR>
+        call s:FilterRows('')
         for l:i in range(len(l:items))
             execute 'nnoremap <silent> <buffer> ' . l:keys[l:i] . ' :call <SID>DashboardAction(' . l:i . ')<CR>'
         endfor
     endif
 endfunction
 
+function! s:ToggleTasks() abort
+    let b:task_view = !b:task_view
+    let b:all_rows = b:task_view ? b:dashboard_rows[-b:task_count:] : b:dashboard_rows
+    let b:analysis_hint = (b:task_view ? 'Tab all actions' : 'Tab task view') . '  f filter  r reset  Enter choose  q close'
+    call s:FilterRows('')
+endfunction
+
 function! s:DashboardAction(index) abort
-    let l:action = b:all_rows[a:index].action
+    let l:action = b:dashboard_rows[a:index].action
     let l:origin = b:picker_origin
     close
     if win_gotoid(l:origin)
@@ -3883,6 +3920,15 @@ augroup CorporateSafeIndex
 augroup END
 
 function! s:Declaration(line, ext) abort
+    " Python dominates many mixed indexes. Avoid the generic modifier
+    " expressions for ordinary statements, comments and imports.
+    if a:ext ==# 'py'
+        if stridx(a:line, 'def') < 0 && stridx(a:line, 'class') < 0
+            return []
+        endif
+        let l:match = matchlist(a:line, '^\s*\%(async\s\+\)\=\(def\|class\)\s\+\([[:alnum:]_$]\+\)')
+        return empty(l:match) ? [] : l:match[1:2]
+    endif
     let l:t = a:line
     let l:kind = ''
     let l:name = ''
@@ -3920,6 +3966,9 @@ function! s:Declaration(line, ext) abort
 endfunction
 
 function! s:AnalysisLines(path) abort
+    if exists('s:scan_lines') && has_key(s:scan_lines, a:path)
+        return s:scan_lines[a:path]
+    endif
     let l:size = getfsize(a:path)
     if l:size < 0 || l:size > get(g:, 'corporate_safe_analysis_max_bytes', 1048576)
                 \ || getftype(a:path) !=# 'file' || !s:InsideProject(a:path)
@@ -3927,6 +3976,10 @@ function! s:AnalysisLines(path) abort
     endif
     try
         let l:lines = readfile(a:path)
+        if exists('s:scan_lines') && l:size <= s:scan_budget && match(l:lines, "\n") < 0
+            let s:scan_lines[a:path] = l:lines
+            let s:scan_budget -= l:size
+        endif
         return match(l:lines, "\n") >= 0 ? [] : l:lines
     catch /^Vim\%((\a\+)\)\=:E/
         return []
@@ -4743,7 +4796,7 @@ function! s:MaintenanceRows() abort
     endfor
     let l:skipped = 0
     for l:file in l:index.files
-        if has_key(l:dirty, s:NormalizePath(l:file))
+        if !empty(l:dirty) && has_key(l:dirty, s:NormalizePath(l:file))
             let l:skipped += 1
             continue
         endif
@@ -4843,8 +4896,15 @@ command! CorporateSafeMaintenance call <SID>Maintenance()
 " Source: src/assessment.vim
 " A point-in-time inventory, separate from Vim's own configuration health.
 function! s:AssessmentData(refresh) abort
-    let l:graph = s:ImportGraph(a:refresh)
-    let [l:notes,l:status] = s:MaintenanceRows()
+    " Reuse at most 8 MiB of file content for this invocation only.
+    let s:scan_lines = {}
+    let s:scan_budget = 8388608
+    try
+        let l:graph = s:ImportGraph(a:refresh)
+        let [l:notes,l:status] = s:MaintenanceRows()
+    finally
+        unlet! s:scan_lines s:scan_budget
+    endtry
     let l:issues = []
     let l:incoming = {}
     let l:tests = []

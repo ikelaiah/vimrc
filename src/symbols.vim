@@ -7,6 +7,15 @@ augroup CorporateSafeIndex
 augroup END
 
 function! s:Declaration(line, ext) abort
+    " Python dominates many mixed indexes. Avoid the generic modifier
+    " expressions for ordinary statements, comments and imports.
+    if a:ext ==# 'py'
+        if stridx(a:line, 'def') < 0 && stridx(a:line, 'class') < 0
+            return []
+        endif
+        let l:match = matchlist(a:line, '^\s*\%(async\s\+\)\=\(def\|class\)\s\+\([[:alnum:]_$]\+\)')
+        return empty(l:match) ? [] : l:match[1:2]
+    endif
     let l:t = a:line
     let l:kind = ''
     let l:name = ''
@@ -44,6 +53,9 @@ function! s:Declaration(line, ext) abort
 endfunction
 
 function! s:AnalysisLines(path) abort
+    if exists('s:scan_lines') && has_key(s:scan_lines, a:path)
+        return s:scan_lines[a:path]
+    endif
     let l:size = getfsize(a:path)
     if l:size < 0 || l:size > get(g:, 'corporate_safe_analysis_max_bytes', 1048576)
                 \ || getftype(a:path) !=# 'file' || !s:InsideProject(a:path)
@@ -51,6 +63,10 @@ function! s:AnalysisLines(path) abort
     endif
     try
         let l:lines = readfile(a:path)
+        if exists('s:scan_lines') && l:size <= s:scan_budget && match(l:lines, "\n") < 0
+            let s:scan_lines[a:path] = l:lines
+            let s:scan_budget -= l:size
+        endif
         return match(l:lines, "\n") >= 0 ? [] : l:lines
     catch /^Vim\%((\a\+)\)\=:E/
         return []

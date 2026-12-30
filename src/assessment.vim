@@ -1,7 +1,14 @@
 " A point-in-time inventory, separate from Vim's own configuration health.
 function! s:AssessmentData(refresh) abort
-    let l:graph = s:ImportGraph(a:refresh)
-    let [l:notes,l:status] = s:MaintenanceRows()
+    " Reuse at most 8 MiB of file content for this invocation only.
+    let s:scan_lines = {}
+    let s:scan_budget = 8388608
+    try
+        let l:graph = s:ImportGraph(a:refresh)
+        let [l:notes,l:status] = s:MaintenanceRows()
+    finally
+        unlet! s:scan_lines s:scan_budget
+    endtry
     let l:issues = []
     let l:incoming = {}
     let l:tests = []

@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-30
+
+- Open `Space Pd` and press Tab for a compact task view. The dashboard, command palette and workspace share the same available investigation actions.
+- Reuse up to 8 MiB of source reads during a repository assessment, discard them afterward and streamline Python declaration detection. Existing shortcuts and storage formats remain compatible.
+
 ## [3.7.0] - 2026-12-30
 
 - Press `Space Ph` to inspect maintenance markers, uncertain imports, shared dependencies, large files and candidate tests.

@@ -44,7 +44,10 @@ assert (discovery / 'discovery.txt').read_text().strip() == 'passed'
 
 explore = work / 'Explore'
 explore.mkdir()
-subprocess.run([vim, '-es', '-n', '-i', 'NONE', '-V1', '-Nu', root / '.vimrc',
+result = subprocess.run([vim, '-es', '-n', '-i', 'NONE', '-V1', '-Nu', root / '.vimrc',
                 '-S', root / 'tests/explore.vim'], cwd=explore, stdin=subprocess.DEVNULL,
-               env=env, timeout=30, check=True)
+               env=env, timeout=30, check=False)
+if result.returncode and (explore / 'errors.txt').exists():
+    print((explore / 'errors.txt').read_text(encoding='utf-8', errors='replace'))
+result.check_returncode()
 assert (explore / 'explored.txt').read_text().strip() == 'passed'

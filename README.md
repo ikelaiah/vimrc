@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-3.7.0-informational)
+![Version](https://img.shields.io/badge/version-4.0.0-informational)
 [![Online documentation](https://img.shields.io/badge/docs-online-166534)](https://ikelaiah.github.io/vimrc/)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
@@ -21,7 +21,7 @@ Trace calls, inspect dependencies and locate tests on a locked-down workstation 
 `.vimrc`. No plugin manager, Python, Node.js, ripgrep or ctags required.
 Git shortcuts use an installed Git executable only when invoked.
 
-[Choose a task](docs/start.md) · [Search online](https://ikelaiah.github.io/vimrc/) · [Offline documentation ZIP](https://github.com/ikelaiah/vimrc/releases/download/v3.7.0/corporate-safe-vim-docs-3.7.0.zip)
+[Choose a task](docs/start.md) · [Search online](https://ikelaiah.github.io/vimrc/) · [Offline documentation ZIP](https://github.com/ikelaiah/vimrc/releases/download/v4.0.0/corporate-safe-vim-docs-4.0.0.zip)
 
 [Release notes](CHANGELOG.md) · [Try it](#try-it) · [Keyboard reference](docs/keyboard.md)
 
@@ -29,14 +29,14 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v3.7.0/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v3.7.0).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v4.0.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v4.0.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 **Choose how to install**
 
 - **One file** — Save the standalone download as your vimrc.
-- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v3.7.0/starter.vim)
+- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v4.0.0/starter.vim)
   as your personal vimrc and keep the standalone file at
   `~/.vim/corporate-safe.vim`. Upgrade by replacing only the latter.
   [Follow the migration and rollback steps](docs/installation.md#separate-personal-preferences).
@@ -56,7 +56,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v3.7.0/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v4.0.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -157,21 +157,17 @@ Use `u` there to undo that file's changes before further editing.
 The default preview budget is 16 MiB of matching input files.
 [Review changes, undo and configure limits](docs/search.md).
 
-## Review Git changes
+## Choose your next task
 
-Press `Space Gi` for saved edits or `Space GI` for staged changes. Check likely callers and candidate tests, then draft a Markdown checklist. [Read the guide](docs/change-review.md)
+Press `Space Pd`, then Tab for the [compact dashboard](docs/tasks.md).
+Press Tab again for all actions. Existing shortcuts still work.
 
-## Navigate dependencies
-
-Open a source file and press `Space PM` to see its imports and importers. Follow a link with Enter or read the import with p. [Read the guide](docs/dependency-map.md)
-
-## Follow a playbook
-
-Use `Space Pb` to follow a first-day checklist or assemble your own investigation from built-in tools. [Read the guide](docs/playbooks.md)
-
-## Assess repository maintenance
-
-Press `Space Ph` for a repository inventory. Inspect import questions, maintenance markers, frequently imported modules and possible tests. [Read the guide](docs/assessment.md)
+| I want to… | Shortcut | Guide |
+| --- | --- | --- |
+| Learn a new project one step at a time | `Space Pb` | [Playbooks](docs/playbooks.md) |
+| See what imports this file | `Space PM` | [Dependency map](docs/dependency-map.md) |
+| Identify maintenance work | `Space Ph` | [Repository assessment](docs/assessment.md) |
+| Check my changes before committing | `Space Gi` or `Space GI` | [Git review](docs/change-review.md) |
 
 ## Keep an investigation notebook
 

@@ -84,6 +84,14 @@ call assert_equal(0, g:corporate_safe_auto_sessions)
 call assert_equal(0, g:corporate_safe_persist_favourites)
 call assert_false(&backup || &swapfile || &undofile || &writebackup)
 call assert_equal('', &viminfo)
+let oldpath = $PATH
+let $PATH = getcwd() . '/missing-bin'
+call feedkeys(" Pd\<Tab>", 'xt')
+call assert_equal(3, len(b:project_rows))
+call assert_notmatch('notebook\|staged\|Annotate', join(getline(1,'$')))
+call feedkeys("q Gi", 'xt')
+call assert_equal('sample.py', expand('%:t'))
+let $PATH = oldpath
 call feedkeys(" Pa ss", 'xt')
 CorporateSafeHealth
 call assert_match('Startup profile: private', join(getline(1,'$')))
