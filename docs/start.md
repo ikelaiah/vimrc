@@ -23,11 +23,10 @@ Press `Space Pd`, then Tab to [choose a task inside Vim](tasks.md).
 | Work through old TODOs | `Space Im` | [Review maintenance notes](maintenance.md) |
 | Record and revisit findings | `Space Pn` and `Space PN` | [Investigation notebook](notebook.md) |
 | Draft a report | `Space PX` | [Export Markdown](notebook.md#export-a-report) |
-| Review Git changes | `Space Gi` | [Review Git changes](change-review.md) |
-| Navigate dependencies | `Space PM` | [Navigate dependencies](dependency-map.md) |
-| Follow a playbook | `Space Pb` | [Follow a playbook](playbooks.md) |
-| Assess repository maintenance | `Space Ph` | [Assess repository maintenance](assessment.md) |
-| Choose your next task | `Space Pd` | [Choose your next task](tasks.md) |
+| Check changes before committing | `Space Gi` | [Review Git changes](change-review.md) |
+| Find a file’s importers | `Space PM` | [Navigate dependencies](dependency-map.md) |
+| Work through an onboarding checklist | `Space Pb` | [Follow a playbook](playbooks.md) |
+| Find maintenance work | `Space Ph` | [Assess repository maintenance](assessment.md) |
 | Keep settings across upgrades | `Space Uc` | [Personalise Vim](personalisation.md) |
 
 ## Keep these handy

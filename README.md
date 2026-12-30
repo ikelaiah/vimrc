@@ -157,25 +157,17 @@ Use `u` there to undo that file's changes before further editing.
 The default preview budget is 16 MiB of matching input files.
 [Review changes, undo and configure limits](docs/search.md).
 
-## Review Git changes
-
-Press `Space Gi` for saved edits or `Space GI` for staged changes. Check likely callers and candidate tests, then draft a Markdown checklist. [Read the guide](docs/change-review.md)
-
-## Navigate dependencies
-
-Open a source file and press `Space PM` to see its imports and importers. Follow a link with Enter or read the import with p. [Read the guide](docs/dependency-map.md)
-
-## Follow a playbook
-
-Use `Space Pb` to follow a first-day checklist or assemble your own investigation from built-in tools. [Read the guide](docs/playbooks.md)
-
-## Assess repository maintenance
-
-Press `Space Ph` for a repository inventory. Inspect import questions, maintenance markers, frequently imported modules and possible tests. [Read the guide](docs/assessment.md)
-
 ## Choose your next task
 
-Press `Space Pd`, then Tab for playbooks, dependency maps, notebooks, repository assessment and Git review. Return with Tab. [Read the guide](docs/tasks.md)
+Press `Space Pd`, then Tab for the [compact dashboard](docs/tasks.md).
+Press Tab again for all actions. Existing shortcuts still work.
+
+| I want to… | Shortcut | Guide |
+| --- | --- | --- |
+| Learn a new project one step at a time | `Space Pb` | [Playbooks](docs/playbooks.md) |
+| See what imports this file | `Space PM` | [Dependency map](docs/dependency-map.md) |
+| Identify maintenance work | `Space Ph` | [Repository assessment](docs/assessment.md) |
+| Check my changes before committing | `Space Gi` or `Space GI` | [Git review](docs/change-review.md) |
 
 ## Keep an investigation notebook
 
