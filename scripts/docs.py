@@ -21,22 +21,45 @@ class Links(HTMLParser):
         super().__init__()
         self.ids = set()
         self.urls = []
+        self.styles = set()
+        self.in_picker = False
+        self.labels = set()
         self.feed(path.read_text(encoding='utf-8'))
         self.close()
 
     def handle_starttag(self, tag, attrs):
+        if tag == 'select':
+            self.in_picker = dict(attrs).get('id') == 'visual-theme'
+        elif tag == 'option' and self.in_picker:
+            self.styles.add(dict(attrs).get('value'))
         for key, value in attrs:
             if key == 'id':
                 self.ids.add(value)
             elif key in ('href', 'src') and value:
                 self.urls.append(value)
 
+    def handle_endtag(self, tag):
+        if tag == 'select':
+            self.in_picker = False
+
+    def handle_data(self, data):
+        self.labels.add(data.strip())
+
 
 def verify(site):
     pages = {p: Links(p) for p in site.glob('*.html')}
     if site / 'index.html' not in pages:
         raise ValueError('Missing home page')
+    home = pages[site / 'index.html']
+    cards = {'Explore legacy code', 'Learn a new repository', 'Plugin-free', 'Corporate-safe'}
+    if cards - home.labels:
+        raise ValueError(f'Missing Vim homepage cards: {sorted(cards - home.labels)}')
+    defaults = {'Pascal-ready', 'KaTeX', 'Mathematics renders locally.', 'Made for FP and Lazarus docs.'}
+    if defaults & home.labels:
+        raise ValueError('Unexpected DocSprout promotional content on homepage')
     for path, page in pages.items():
+        if not {'classic', 'paper', 'e-ink', 'glassmorphic'} <= page.styles:
+            raise ValueError(f'{path.name}: incomplete theme selector')
         for url in page.urls:
             link = urlsplit(url)
             if link.scheme or link.netloc:
@@ -57,6 +80,9 @@ def verify(site):
 def stage(source, work, version):
     docs = work / 'docs'
     shutil.copytree(source / 'docs', docs)
+    # Apply the corrected presentation to the original docs launch as well.
+    if version == '3.2.1':
+        shutil.copy(ROOT / 'docs/docsprout.json', docs)
     shutil.copytree(source / 'assets', docs / 'assets')
     shutil.copy(source / 'CHANGELOG.md', docs / 'releases.md')
     # The README banner and badges depend on remote services.

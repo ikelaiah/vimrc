@@ -7,6 +7,27 @@
   },
   "theme": {
     "accent": "#166534",
-    "accent_secondary": "#0f766e"
+    "accent_secondary": "#0f766e",
+    "style_picker": true
+  },
+  "homepage": {
+    "capabilities": [
+      {
+        "title": "Explore legacy code",
+        "description": "Find entry points, trace dependencies and locate related tests."
+      },
+      {
+        "title": "Learn a new repository",
+        "description": "Follow a customer lookup from Python to SQL in the guided demo."
+      },
+      {
+        "title": "Plugin-free",
+        "description": "Use one vimrc without a plugin manager or language server."
+      },
+      {
+        "title": "Corporate-safe",
+        "description": "Work offline on restricted workstations with Vim 8.2 or later."
+      }
+    ]
   }
 }
