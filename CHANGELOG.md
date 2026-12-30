@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-30
+
+- Start or resume guided investigation checklists with `Space Pb`. Track steps separately in each Vim tab and define personal sequences of supported actions.
+- Four built-in playbooks cover onboarding, debugging, Git review and maintenance handoff.
+
 ## [3.5.0] - 2026-12-30
 
 - Follow incoming and outgoing imports with `Space PM`. Inspect the statement behind a link, retrace your steps and refresh after edits.
