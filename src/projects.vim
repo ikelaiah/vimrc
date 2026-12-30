@@ -41,6 +41,9 @@ function! s:OpenProjectRow(...) abort
         call s:ProjectFiles(l:row.root, 0)
         return
     endif
+    if has_key(l:row, 'note') && !s:NoteReady(l:row.note)
+        return
+    endif
     if !filereadable(l:row.path) && !bufloaded(l:row.path)
         echom 'File no longer available: ' . l:row.path
         return

@@ -78,6 +78,7 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | `Space Pw` | Open or focus exploration workspace |
 | `Space Pk` | Pin current location in workspace |
 | `Space Pn` | Annotate current location |
+| `Space PX` | Preview notebook as Markdown |
 | `Space PN` | Browse investigation notes |
 | `Space Pg` | Guided repository exploration |
 | `Space Px` | Inspect repository import evidence |
