@@ -172,10 +172,14 @@ function! s:ExportNotes() abort
                     \ '    ' . l:note.text])
     endfor
     call extend(l:report, ['', '## Follow-up', ''])
+    call s:DraftMarkdown(l:report)
+endfunction
+
+function! s:DraftMarkdown(lines) abort
     botright new
     setlocal bufhidden=wipe noswapfile noundofile nobuflisted nomodeline undolevels=-1
     setlocal filetype=markdown
-    call setline(1, l:report)
+    call setline(1, a:lines)
     setlocal nomodified undolevels<
     echo 'Review all findings. Use :write path.md to save or :q to discard.'
 endfunction

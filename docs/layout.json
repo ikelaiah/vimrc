@@ -57,6 +57,15 @@
       ]
     },
     {
+      "title": "Review your changes",
+      "pages": [
+        {
+          "path": "change-review.md",
+          "title": "Review Git changes"
+        }
+      ]
+    },
+    {
       "title": "Review and change code",
       "pages": [
         {

@@ -21,6 +21,7 @@
 | Work through old TODOs | `Space Im` | [Review maintenance notes](maintenance.md) |
 | Record and revisit findings | `Space Pn` and `Space PN` | [Investigation notebook](notebook.md) |
 | Draft a report | `Space PX` | [Export Markdown](notebook.md#export-a-report) |
+| Review Git changes | `Space Gi` | [Review Git changes](change-review.md) |
 | Keep settings across upgrades | `Space Uc` | [Personalise Vim](personalisation.md) |
 
 ## Keep these handy
