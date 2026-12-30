@@ -13,7 +13,7 @@ function! s:MaintenanceRows() abort
     endfor
     let l:skipped = 0
     for l:file in l:index.files
-        if has_key(l:dirty, s:NormalizePath(l:file))
+        if !empty(l:dirty) && has_key(l:dirty, s:NormalizePath(l:file))
             let l:skipped += 1
             continue
         endif

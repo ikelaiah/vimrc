@@ -7,6 +7,15 @@ augroup CorporateSafeIndex
 augroup END
 
 function! s:Declaration(line, ext) abort
+    " Python dominates many mixed indexes. Avoid the generic modifier
+    " expressions for ordinary statements, comments and imports.
+    if a:ext ==# 'py'
+        if stridx(a:line, 'def') < 0 && stridx(a:line, 'class') < 0
+            return []
+        endif
+        let l:match = matchlist(a:line, '^\s*\%(async\s\+\)\=\(def\|class\)\s\+\([[:alnum:]_$]\+\)')
+        return empty(l:match) ? [] : l:match[1:2]
+    endif
     let l:t = a:line
     let l:kind = ''
     let l:name = ''

@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '3.7.0'
+let g:corporate_safe_vim_version = '4.0.0'
 let s:distribution_path = expand('<sfile>:p')
 
 " Source: src/profiles.vim
@@ -3920,6 +3920,15 @@ augroup CorporateSafeIndex
 augroup END
 
 function! s:Declaration(line, ext) abort
+    " Python dominates many mixed indexes. Avoid the generic modifier
+    " expressions for ordinary statements, comments and imports.
+    if a:ext ==# 'py'
+        if stridx(a:line, 'def') < 0 && stridx(a:line, 'class') < 0
+            return []
+        endif
+        let l:match = matchlist(a:line, '^\s*\%(async\s\+\)\=\(def\|class\)\s\+\([[:alnum:]_$]\+\)')
+        return empty(l:match) ? [] : l:match[1:2]
+    endif
     let l:t = a:line
     let l:kind = ''
     let l:name = ''
@@ -4505,7 +4514,7 @@ function! s:MapMove(action) abort
 endfunction
 
 function! s:DependencyMap() abort
-    let l:origin = s:NormalizePath(expand('%:p'))
+    let l:origin = s:SlashPath(expand('%:p'))
     let l:graph = s:ImportGraph(0)
     if empty(l:graph.rows)
         echo 'No imports in the current analysis scope'
@@ -4522,8 +4531,8 @@ function! s:DependencyMap() abort
     nnoremap <silent> <buffer> r :call <SID>MapMove('refresh')<CR>
     nnoremap <silent> <buffer> o :call <SID>OpenProjectRow()<CR>
     for l:edge in l:graph.rows
-        if s:NormalizePath(l:edge.path) ==# l:origin || (!empty(l:edge.target) && s:NormalizePath(l:edge.target) ==# l:origin)
-            let b:route = [empty(l:edge.target) || s:NormalizePath(l:edge.path) ==# l:origin ? l:edge.path : l:edge.target]
+        if s:SlashPath(l:edge.path) ==# l:origin || (!empty(l:edge.target) && s:SlashPath(l:edge.target) ==# l:origin)
+            let b:route = [empty(l:edge.target) || s:SlashPath(l:edge.path) ==# l:origin ? l:edge.path : l:edge.target]
             break
         endif
     endfor
@@ -4787,7 +4796,7 @@ function! s:MaintenanceRows() abort
     endfor
     let l:skipped = 0
     for l:file in l:index.files
-        if has_key(l:dirty, s:NormalizePath(l:file))
+        if !empty(l:dirty) && has_key(l:dirty, s:NormalizePath(l:file))
             let l:skipped += 1
             continue
         endif

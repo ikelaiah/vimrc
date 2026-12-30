@@ -1,4 +1,20 @@
-# Upgrade to v2.0.0
+# Upgrade to v4.0.0
+
+## From v3.x
+
+Keep your existing shortcuts, sessions, notebook JSON and profile settings.
+No data conversion or additional plugins are required. Back up your active
+configuration and [verify the download](installation.md#verify-a-release).
+For a split installation, replace only the distribution. For a single file,
+carry your personal settings over to a working copy. Test in a disposable
+directory and confirm the version in `:CorporateSafeHealth`. Press
+`Space Pd` and Tab for the [new task view](tasks.md).
+
+To roll back, restore your previous configuration and keep the same
+state directories. Downgrading to a release before v3.3 leaves saved
+notebooks on disk without making them available in that version.
+
+## From the original single-file source
 
 The repository now builds a single vimrc from source modules. You can keep
 using the same installation path, shortcuts, `g:corporate_safe_*` options,

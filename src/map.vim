@@ -56,7 +56,7 @@ function! s:MapMove(action) abort
 endfunction
 
 function! s:DependencyMap() abort
-    let l:origin = s:NormalizePath(expand('%:p'))
+    let l:origin = s:SlashPath(expand('%:p'))
     let l:graph = s:ImportGraph(0)
     if empty(l:graph.rows)
         echo 'No imports in the current analysis scope'
@@ -73,8 +73,8 @@ function! s:DependencyMap() abort
     nnoremap <silent> <buffer> r :call <SID>MapMove('refresh')<CR>
     nnoremap <silent> <buffer> o :call <SID>OpenProjectRow()<CR>
     for l:edge in l:graph.rows
-        if s:NormalizePath(l:edge.path) ==# l:origin || (!empty(l:edge.target) && s:NormalizePath(l:edge.target) ==# l:origin)
-            let b:route = [empty(l:edge.target) || s:NormalizePath(l:edge.path) ==# l:origin ? l:edge.path : l:edge.target]
+        if s:SlashPath(l:edge.path) ==# l:origin || (!empty(l:edge.target) && s:SlashPath(l:edge.target) ==# l:origin)
+            let b:route = [empty(l:edge.target) || s:SlashPath(l:edge.path) ==# l:origin ? l:edge.path : l:edge.target]
             break
         endif
     endfor

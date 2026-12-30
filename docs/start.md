@@ -12,6 +12,8 @@
 
 ## Choose a task
 
+Press `Space Pd`, then Tab to [choose a task inside Vim](tasks.md).
+
 | Task | Start in Vim | Guide |
 | --- | --- | --- |
 | Find where the application starts | `Space Pe` | [Explore the repository](projects.md) |
@@ -25,6 +27,7 @@
 | Navigate dependencies | `Space PM` | [Navigate dependencies](dependency-map.md) |
 | Follow a playbook | `Space Pb` | [Follow a playbook](playbooks.md) |
 | Assess repository maintenance | `Space Ph` | [Assess repository maintenance](assessment.md) |
+| Choose your next task | `Space Pd` | [Choose your next task](tasks.md) |
 | Keep settings across upgrades | `Space Uc` | [Personalise Vim](personalisation.md) |
 
 ## Keep these handy
