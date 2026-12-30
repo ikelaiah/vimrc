@@ -82,6 +82,7 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | `Space PN` | Browse investigation notes |
 | `Space Pg` | Guided repository exploration |
 | `Space Px` | Inspect repository import evidence |
+| `Space PM` | Navigate the dependency map |
 | `Space Po` | Repository overview |
 | `Space Pe` | Possible entry points |
 | `Space Pt` | Browse directory paths |

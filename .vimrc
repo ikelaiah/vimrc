@@ -16,7 +16,7 @@ if has('multi_byte')
     set encoding=utf-8
     set fileencodings=utf-8,default,latin1
 endif
-let g:corporate_safe_vim_version = '3.4.0'
+let g:corporate_safe_vim_version = '3.5.0'
 let s:distribution_path = expand('<sfile>:p')
 
 " Source: src/profiles.vim
@@ -2044,6 +2044,7 @@ function! s:WorkspaceActions() abort
                 \ ['Overview', 'CorporateSafeOverview'],
                 \ ['File picker', 'CorporateSafeFiles'],
                 \ ['Architecture', 'CorporateSafeArchitecture'],
+                \ ['Dependency map', 'CorporateSafeMap'],
                 \ ['Maintenance queue', 'CorporateSafeMaintenance'],
                 \ ['Explore SQL usage', 'CorporateSafeSQL'],
                 \ ['Project symbols', 'CorporateSafeSymbols'],
@@ -4325,8 +4326,8 @@ endfunction
 command! CorporateSafeDependencies call <SID>Dependencies(expand('%:p'))
 
 " Keep the source statement as the primary location, including unknowns.
-function! s:Architecture() abort
-    let l:index = s:SymbolIndex(0)
+function! s:ImportGraph(refresh) abort
+    let l:index = s:SymbolIndex(a:refresh)
     let l:map = s:ModuleMap(l:index)
     let l:rows = []
     let l:counts = {'local': 0, 'possible': 0, 'ambiguous': 0, 'unresolved': 0}
@@ -4360,6 +4361,7 @@ function! s:Architecture() abort
             endif
             let l:counts[l:kind] += 1
             let l:row = s:SourceRow(l:file, l:line, l:n, l:name, l:kind)
+            let l:row.target = len(l:paths) == 1 ? l:paths[0] : ''
             let l:row.label = printf('[%s] %s:%d -> %s', l:kind, fnamemodify(l:file, ':.'), l:n, l:destination)
             call add(l:rows, l:row)
         endfor
@@ -4370,7 +4372,12 @@ function! s:Architecture() abort
     endfor
     let l:title = printf('Architecture%s  %d local  %d possible  %d ambiguous  %d unresolved',
                 \ l:partial ? ' [partial]' : '', l:counts.local, l:counts.possible, l:counts.ambiguous, l:counts.unresolved)
-    call s:ProjectList(l:title, l:rows)
+    return {'rows':l:rows, 'title':l:title, 'counts':l:counts, 'partial':l:partial, 'files':l:index.files}
+endfunction
+
+function! s:Architecture() abort
+    let l:graph = s:ImportGraph(0)
+    call s:ProjectList(l:graph.title, l:graph.rows)
 endfunction
 
 function! s:Guide() abort
@@ -4392,6 +4399,92 @@ endfunction
 
 command! CorporateSafeArchitecture call <SID>Architecture()
 command! CorporateSafeGuide call <SID>Guide()
+
+" Source: src/map.vim
+" One hop per keypress. Never recursively expand a cycle.
+function! s:MapRows(graph, trail) abort
+    let l:rows = []
+    let l:focus = get(a:trail, -1, '')
+    for l:edge in a:graph.rows
+        let l:out = empty(l:focus) || l:edge.path ==# l:focus
+        if !l:out && l:edge.target !=# l:focus
+            continue
+        endif
+        let l:row = copy(l:edge)
+        let l:row.next = l:out ? l:edge.target : l:edge.path
+        if !empty(l:focus)
+            let l:dest = empty(l:row.next) ? l:edge.symbol : fnamemodify(l:row.next, ':.')
+            let l:row.label = printf('  %s %s  [%s]  %s:%d', l:out ? '->' : '<-', l:dest,
+                        \ l:edge.kind, fnamemodify(l:edge.path, ':t'), l:edge.lnum)
+            if index(a:trail, l:row.next) >= 0
+                let l:row.label .= '  [visited]'
+            endif
+        endif
+        call add(l:rows, l:row)
+    endfor
+    return l:rows
+endfunction
+
+function! s:MapMove(action) abort
+    if a:action ==# 'refresh'
+        let b:graph = s:ImportGraph(1)
+        let b:route = []
+    elseif a:action ==# 'back'
+        if !empty(b:route)
+            call remove(b:route, -1)
+        endif
+    elseif a:action ==# 'all'
+        let b:route = []
+    elseif a:action ==# 'enter'
+        let l:row = line('.') < 3 ? {} : get(b:project_rows, line('.')-3, {})
+        if empty(l:row) || empty(l:row.next)
+            echo 'No unique destination. Use p to inspect the import.'
+            return
+        endif
+        if empty(b:route)
+            call add(b:route, l:row.path)
+        endif
+        let l:seen = index(b:route, l:row.next)
+        if l:seen >= 0
+            let b:route = b:route[:l:seen]
+        else
+            call add(b:route, l:row.next)
+        endif
+    endif
+    let b:all_rows = s:MapRows(b:graph, b:route)
+    let b:list_title = empty(b:route) ? b:graph.title :
+                \ 'Map' . (b:graph.partial ? ' [partial]' : '') . '  ' .
+                \ join(map(copy(b:route[max([0,len(b:route)-3]):]), 'fnamemodify(v:val, ":t")'), ' / ')
+    call s:FilterRows('')
+endfunction
+
+function! s:DependencyMap() abort
+    let l:origin = s:NormalizePath(expand('%:p'))
+    let l:graph = s:ImportGraph(0)
+    if empty(l:graph.rows)
+        echo 'No imports in the current analysis scope'
+        return
+    endif
+    call s:ProjectList(l:graph.title, l:graph.rows)
+    let b:graph = l:graph
+    let b:route = []
+    let b:analysis_hint = 'Enter follow  b back  a all  p preview  o source  f filter  r refresh  q close'
+    setlocal wrap nolist
+    nnoremap <silent> <buffer> <CR> :call <SID>MapMove('enter')<CR>
+    nnoremap <silent> <buffer> b :call <SID>MapMove('back')<CR>
+    nnoremap <silent> <buffer> a :call <SID>MapMove('all')<CR>
+    nnoremap <silent> <buffer> r :call <SID>MapMove('refresh')<CR>
+    nnoremap <silent> <buffer> o :call <SID>OpenProjectRow()<CR>
+    for l:edge in l:graph.rows
+        if s:NormalizePath(l:edge.path) ==# l:origin || (!empty(l:edge.target) && s:NormalizePath(l:edge.target) ==# l:origin)
+            let b:route = [empty(l:edge.target) || s:NormalizePath(l:edge.path) ==# l:origin ? l:edge.path : l:edge.target]
+            break
+        endif
+    endfor
+    call s:MapMove('draw')
+endfunction
+
+command! CorporateSafeMap call <SID>DependencyMap()
 
 " Source: src/sql.vim
 " Static, bounded SQL references. No SQL client, connection or query execution.
@@ -6075,6 +6168,7 @@ nnoremap <leader>PX :CorporateSafeExportNotebook<CR>
 nnoremap <leader>PN :CorporateSafeNotebook<CR>
 nnoremap <leader>Pg :CorporateSafeGuide<CR>
 nnoremap <leader>Px :CorporateSafeArchitecture<CR>
+nnoremap <leader>PM :CorporateSafeMap<CR>
 nnoremap <leader>Po :CorporateSafeOverview<CR>
 nnoremap <leader>Pe :CorporateSafeEntryPoints<CR>
 nnoremap <leader>Pt :CorporateSafeProjectTree<CR>
@@ -6248,6 +6342,7 @@ let s:help_pages['P'] = [
         \ '  <Space>PN        Browse investigation notes',
         \ '  <Space>Pg        Guided repository exploration',
         \ '  <Space>Px        Inspect repository import evidence',
+        \ '  <Space>PM        Navigate the dependency map',
         \ '  <Space>Po        Repository overview',
         \ '  <Space>Pe        Possible entry points',
         \ '  <Space>Pt        Browse directory paths',

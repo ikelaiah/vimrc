@@ -44,6 +44,10 @@
         {
           "path": "legacy-navigation.md",
           "title": "Navigate legacy code"
+        },
+        {
+          "path": "dependency-map.md",
+          "title": "Navigate dependencies"
         }
       ]
     },

@@ -5,7 +5,7 @@
 </p>
 
 ![Vim 8.2+](https://img.shields.io/badge/Vim-8.2%2B-brightgreen)
-![Version](https://img.shields.io/badge/version-3.4.0-informational)
+![Version](https://img.shields.io/badge/version-3.5.0-informational)
 [![Online documentation](https://img.shields.io/badge/docs-online-166534)](https://ikelaiah.github.io/vimrc/)
 [![Vimrc Smoke Test](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml/badge.svg)](https://github.com/ikelaiah/vimrc/actions/workflows/vimrc-smoke.yml)
 [![Vim portability](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml/badge.svg?branch=main)](https://github.com/ikelaiah/vimrc/actions/workflows/portability.yml)
@@ -21,7 +21,7 @@ Trace calls, inspect dependencies and locate tests on a locked-down workstation 
 `.vimrc`. No plugin manager, Python, Node.js, ripgrep or ctags required.
 Git shortcuts use an installed Git executable only when invoked.
 
-[Choose a task](docs/start.md) · [Search online](https://ikelaiah.github.io/vimrc/) · [Offline documentation ZIP](https://github.com/ikelaiah/vimrc/releases/download/v3.4.0/corporate-safe-vim-docs-3.4.0.zip)
+[Choose a task](docs/start.md) · [Search online](https://ikelaiah.github.io/vimrc/) · [Offline documentation ZIP](https://github.com/ikelaiah/vimrc/releases/download/v3.5.0/corporate-safe-vim-docs-3.5.0.zip)
 
 [Release notes](CHANGELOG.md) · [Try it](#try-it) · [Keyboard reference](docs/keyboard.md)
 
@@ -29,14 +29,14 @@ Git shortcuts use an installed Git executable only when invoked.
 
 ## Installing or upgrading
 
-[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v3.4.0/corporate-safe.vimrc)
-or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v3.4.0).
+[Download the standalone vimrc](https://github.com/ikelaiah/vimrc/releases/download/v3.5.0/corporate-safe.vimrc)
+or get the [offline ZIP and SHA256SUMS](https://github.com/ikelaiah/vimrc/releases/tag/v3.5.0).
 [Verify your download](docs/installation.md#verify-a-release) before use.
 
 **Choose how to install**
 
 - **One file** — Save the standalone download as your vimrc.
-- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v3.4.0/starter.vim)
+- **Separate preferences** — Use [starter.vim](https://github.com/ikelaiah/vimrc/releases/download/v3.5.0/starter.vim)
   as your personal vimrc and keep the standalone file at
   `~/.vim/corporate-safe.vim`. Upgrade by replacing only the latter.
   [Follow the migration and rollback steps](docs/installation.md#separate-personal-preferences).
@@ -56,7 +56,7 @@ when Gruvbox is unavailable.
 From a new folder in Bash, download the pinned version and inspect it before use.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v3.4.0/.vimrc -o corporate-safe.vimrc
+curl -fsSL https://raw.githubusercontent.com/ikelaiah/vimrc/v3.5.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -160,6 +160,10 @@ The default preview budget is 16 MiB of matching input files.
 ## Review Git changes
 
 Press `Space Gi` for saved edits or `Space GI` for staged changes. Check likely callers and candidate tests, then draft a Markdown checklist. [Read the guide](docs/change-review.md)
+
+## Navigate dependencies
+
+Open a source file and press `Space PM` to see its imports and importers. Follow a link with Enter or read the import with p. [Read the guide](docs/dependency-map.md)
 
 ## Keep an investigation notebook
 
