@@ -22,6 +22,9 @@ to run. Keep the project root as the startup directory.
    place the cursor on a name and press `Space Ia` to review impact.
    Use `Space rw` to preview a rename. Press q to leave without applying.
 
+7. [Record the evidence and export a report](notebook.md#walkthrough-with-the-legacy-app)
+   comparing inactive customer handling in Python, SQL and the tests.
+
 ## Terminal tips
 
 Press q to dismiss a picker. Use the status words and bracketed labels

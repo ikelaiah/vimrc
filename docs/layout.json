@@ -48,6 +48,15 @@
       ]
     },
     {
+      "title": "Capture your findings",
+      "pages": [
+        {
+          "path": "notebook.md",
+          "title": "Investigation notebook"
+        }
+      ]
+    },
+    {
       "title": "Review and change code",
       "pages": [
         {

@@ -172,7 +172,10 @@ Trace an example by opening demo/legacy-app/main.py. Press `Space Pk`
 on the call to show_customer. Follow it through the symbols picker and
 pin the definition. Select either location in the trail to return.
 Press d to remove a pin or run :CorporateSafeClearTrail to clear all pins.
-Pins are line and column numbers and can move out of date after edits.
+Pins show the [saved file status](notebook.md#check-a-location). Vim checks
+the file again before jumping. If it has changed, locate the line manually
+and pin it again. Use `Space Pn` to attach a finding, then `Space PN` to
+browse your [investigation notebook](notebook.md).
 
 The trail lives only in the current Vim process, shared between tabs.
 It uses the investigation history limit (20 by default). Private mode

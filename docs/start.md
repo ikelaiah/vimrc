@@ -19,6 +19,8 @@ Learn an unfamiliar codebase with a single vimrc. The editor works offline on Vi
 | Find which queries read a table | `Space Iq` | [Explore SQL](investigation.md#explore-sql) |
 | Review a replacement before editing | `Space rr` | [Preview and undo](search.md) |
 | Work through old TODOs | `Space Im` | [Review maintenance notes](maintenance.md) |
+| Record and revisit findings | `Space Pn` and `Space PN` | [Investigation notebook](notebook.md) |
+| Draft a report | `Space PX` | [Export Markdown](notebook.md#export-a-report) |
 | Keep settings across upgrades | `Space Uc` | [Personalise Vim](personalisation.md) |
 
 ## Keep these handy

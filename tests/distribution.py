@@ -45,10 +45,38 @@ with tempfile.TemporaryDirectory() as tmp:
         for name in ('main.py', 'tests/test_customer.py', 'sql/customers.sql', 'README.md'):
             assert archive.read('demo/legacy-app/' + name)
         assert archive.read('docs/learning-a-codebase.md')
+        for asset in ('docs/notebook.md', 'assets/notebook.png', 'assets/report.png'):
+            assert archive.read(asset) == (root / asset).read_bytes()
         assert archive.testzip() is None
         assert archive.read('.vimrc') == first['corporate-safe.vimrc'] == (root / '.vimrc').read_bytes()
         assert archive.read('docs/keyboard.md') == (root / 'docs/keyboard.md').read_bytes()
         assert not any(n.startswith(('src/', 'scripts/')) for n in archive.namelist())
+
+        archive.extractall(work / 'bundle')
+
+    # Follow the packaged tutorial using only the released files.
+    demo = work / 'bundle/demo/legacy-app'
+    exercise = work / 'walkthrough.vim'
+    exercise.write_text(r"""
+set nomore
+call feedkeys("4G0 PnStart with customer 42.\<CR>", 'xt')
+edit repositories/customer_repository.py
+call feedkeys("6G0 PnLookup uses only the ID.\<CR>", 'xt')
+edit sql/customers.sql
+call feedkeys("4G0 PnThe view requires an active customer.\<CR>", 'xt')
+edit tests/test_customer.py
+call feedkeys("10G0 PnAdd an inactive customer case.\<CR> PNfinactive\<CR>x", 'xt')
+if &filetype !=# 'markdown' | cquit | endif
+write ../../report.md
+qa!
+""")
+    subprocess.run(['vim', '-Nu', '../../.vimrc', '-i', 'NONE', '-es', 'main.py',
+                    '-S', exercise], cwd=demo, env=dict(os.environ, HOME=str(work)), check=True,
+                   stdin=subprocess.DEVNULL, timeout=15)
+    report = (work / 'bundle/report.md').read_text()
+    assert report.count('[OK]') == 4
+    assert 'sql/customers.sql:4:1' in report and 'Add an inactive customer case.' in report
+    assert str(work) not in report and 'WHERE active = 1' not in report
 
     # Exercise the downloadable file with no source tree alongside it.
     run = work / 'standalone'

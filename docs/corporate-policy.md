@@ -45,3 +45,12 @@ A setting in your installed vimrc applies across projects. For one launch use
 disables crash recovery. Inspect the effective settings with `:CorporateSafeHealth`.
 
 [Back to the overview](../README.md)
+
+## Investigation notebook
+
+Notes stay in the Vim process by default. The private profile disables
+the notebook. Optional persistence stores plain text findings, absolute
+paths, positions and saved file digests outside the project. Review
+[storage and deletion](notebook.md#privacy-and-deletion) before enabling it.
+Exported Markdown reports may contain sensitive paths or findings and
+must be managed separately.
