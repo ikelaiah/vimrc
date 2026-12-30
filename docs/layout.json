@@ -87,6 +87,10 @@
         {
           "path": "git-workflow.md",
           "title": "Review Git changes"
+        },
+        {
+          "path": "assessment.md",
+          "title": "Assess repository maintenance"
         }
       ]
     },
