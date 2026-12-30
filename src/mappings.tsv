@@ -112,6 +112,8 @@ c	nnoremap <leader>cn :call <SID>QuickfixHistory(1)<CR>	Newer result list
 c	nnoremap <leader>cp :call <SID>QuickfixHistory(-1)<CR>	Older result list
 
 ## G Git (optional)
+G	nnoremap <leader>Gi :CorporateSafeReview<CR>	Review unstaged impact
+G	nnoremap <leader>GI :CorporateSafeReviewStaged<CR>	Review staged impact
 G	nnoremap <silent> <leader>Gs :call <SID>GitStatus()<CR>	Git status
 G	nnoremap <silent> <leader>Gq :call <SID>GitChangedFiles()<CR>	Changed files in quickfix
 G	nnoremap <silent> <leader>Gd :call <SID>GitDiffFile()<CR>	Diff current file
