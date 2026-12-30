@@ -16,7 +16,7 @@ No internet connection is needed to edit files.
 From a new folder, download the pinned release if needed.
 
 ```bash
-curl -fLSs https://raw.githubusercontent.com/ikelaiah/vimrc/v3.5.0/.vimrc -o corporate-safe.vimrc
+curl -fLSs https://raw.githubusercontent.com/ikelaiah/vimrc/v3.6.0/.vimrc -o corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -45,7 +45,7 @@ To roll back, move the installed file to a free name with
 Use PowerShell in a new folder. Skip the download for an offline copy.
 
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/ikelaiah/vimrc/v3.5.0/.vimrc -OutFile corporate-safe.vimrc
+Invoke-WebRequest https://raw.githubusercontent.com/ikelaiah/vimrc/v3.6.0/.vimrc -OutFile corporate-safe.vimrc
 vim -u ./corporate-safe.vimrc .
 ```
 
@@ -68,9 +68,9 @@ to `_vimrc` if present. Restart Vim after installation or rollback. Review the
 
 Get the assets from the [GitHub releases page](https://github.com/ikelaiah/vimrc/releases).
 Choose `corporate-safe.vimrc` for a single file or the versioned
-`corporate-safe-vim-3.5.0.zip` for offline use. The ZIP contains the same
+`corporate-safe-vim-3.6.0.zip` for offline use. The ZIP contains the same
 configuration named `.vimrc`, which may be hidden in a file manager.
-For searchable help, extract `corporate-safe-vim-docs-3.5.0.zip` separately and open
+For searchable help, extract `corporate-safe-vim-docs-3.6.0.zip` separately and open
 `index.html` inside the extracted folder. Keep the assets folder beside it.
 
 Use the SHA256SUMS attached to the **same release**. The automatically

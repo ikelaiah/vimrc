@@ -60,6 +60,7 @@ P	nnoremap <leader>Pn :CorporateSafeNote<CR>	Annotate current location
 P	nnoremap <leader>PX :CorporateSafeExportNotebook<CR>	Preview notebook as Markdown
 P	nnoremap <leader>PN :CorporateSafeNotebook<CR>	Browse investigation notes
 P	nnoremap <leader>Pg :CorporateSafeGuide<CR>	Guided repository exploration
+P	nnoremap <leader>Pb :CorporateSafePlaybooks<CR>	Resume investigation playbooks
 P	nnoremap <leader>Px :CorporateSafeArchitecture<CR>	Inspect repository import evidence
 P	nnoremap <leader>PM :CorporateSafeMap<CR>	Navigate the dependency map
 P	nnoremap <leader>Po :CorporateSafeOverview<CR>	Repository overview

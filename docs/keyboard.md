@@ -81,6 +81,7 @@ Use q to close help, lists and reports. Enter opens a selected result.
 | `Space PX` | Preview notebook as Markdown |
 | `Space PN` | Browse investigation notes |
 | `Space Pg` | Guided repository exploration |
+| `Space Pb` | Resume investigation playbooks |
 | `Space Px` | Inspect repository import evidence |
 | `Space PM` | Navigate the dependency map |
 | `Space Po` | Repository overview |

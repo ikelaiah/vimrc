@@ -23,6 +23,7 @@
 | Draft a report | `Space PX` | [Export Markdown](notebook.md#export-a-report) |
 | Review Git changes | `Space Gi` | [Review Git changes](change-review.md) |
 | Navigate dependencies | `Space PM` | [Navigate dependencies](dependency-map.md) |
+| Follow a playbook | `Space Pb` | [Follow a playbook](playbooks.md) |
 | Keep settings across upgrades | `Space Uc` | [Personalise Vim](personalisation.md) |
 
 ## Keep these handy

@@ -5,6 +5,7 @@ function! s:WorkspaceActions() abort
     return [
                 \ ['Guide', 'CorporateSafeGuide'],
                 \ ['Investigation notebook', 'CorporateSafeNotebook'],
+                \ ['Playbooks', 'CorporateSafePlaybooks'],
                 \ ['Overview', 'CorporateSafeOverview'],
                 \ ['File picker', 'CorporateSafeFiles'],
                 \ ['Architecture', 'CorporateSafeArchitecture'],

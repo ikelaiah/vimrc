@@ -48,6 +48,10 @@
         {
           "path": "dependency-map.md",
           "title": "Navigate dependencies"
+        },
+        {
+          "path": "playbooks.md",
+          "title": "Follow a playbook"
         }
       ]
     },
