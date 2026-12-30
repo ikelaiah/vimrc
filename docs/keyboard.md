@@ -142,6 +142,8 @@ Use q to close help, lists and reports. Enter opens a selected result.
 
 | Keys | Action |
 | --- | --- |
+| `Space Gi` | Review unstaged impact |
+| `Space GI` | Review staged impact |
 | `Space Gs` | Git status |
 | `Space Gq` | Changed files in quickfix |
 | `Space Gd` | Diff current file |
