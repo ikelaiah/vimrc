@@ -51,6 +51,8 @@ def verify(site):
     if site / 'index.html' not in pages:
         raise ValueError('Missing home page')
     home = pages[site / 'index.html']
+    if 'assets/banner.jpg' not in home.urls or 'installation.html' not in home.urls:
+        raise ValueError('Missing homepage banner or installation link')
     cards = {'Explore legacy code', 'Learn a new repository', 'Plugin-free', 'Corporate-safe'}
     if cards - home.labels:
         raise ValueError(f'Missing Vim homepage cards: {sorted(cards - home.labels)}')
@@ -80,10 +82,17 @@ def verify(site):
 def stage(source, work, version):
     docs = work / 'docs'
     shutil.copytree(source / 'docs', docs)
-    # Apply the corrected presentation to the original docs launch as well.
-    if version == '3.2.1':
-        shutil.copy(ROOT / 'docs/docsprout.json', docs)
     shutil.copytree(source / 'assets', docs / 'assets')
+    # Keep tagged content and use the current site's branding for earlier editions.
+    if source != ROOT:
+        config = docs / 'docsprout.json'
+        tagged = json.loads(config.read_text(encoding='utf-8'))
+        current = json.loads((ROOT / 'docs/docsprout.json').read_text(encoding='utf-8'))
+        if version == '3.2.1':
+            tagged.update(theme=current['theme'], homepage=current['homepage'])
+        tagged['banner'] = current['banner']
+        config.write_text(json.dumps(tagged), encoding='utf-8')
+        shutil.copy(ROOT / 'assets/docs-banner.jpg', docs / 'assets')
     shutil.copy(source / 'CHANGELOG.md', docs / 'releases.md')
     # The README banner and badges depend on remote services.
     readme = (source / 'README.md').read_text(encoding='utf-8')
@@ -98,6 +107,9 @@ def stage(source, work, version):
     for path in docs.glob('*.md'):
         text = path.read_text(encoding='utf-8').replace('(../assets/', '(assets/')
         text = text.replace('(starter.vim)', f'({REPO}/releases/download/v{version}/starter.vim)')
+        if path.name == 'learning-a-codebase.md':
+            text = text.replace(f'({REPO}/releases/latest)',
+                                f'({REPO}/releases/download/v{version}/corporate-safe-vim-{version}.zip)')
         text = text.replace(f'({REPO}/releases/latest)', f'({REPO}/releases/tag/v{version})')
         path.write_text(text, encoding='utf-8')
 

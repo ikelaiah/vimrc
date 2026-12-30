@@ -14,20 +14,24 @@
     "capabilities": [
       {
         "title": "Explore legacy code",
-        "description": "Find entry points, trace dependencies and locate related tests."
+        "description": "Find entry points and trace callers."
       },
       {
         "title": "Learn a new repository",
-        "description": "Follow a customer lookup from Python to SQL in the guided demo."
+        "description": "Follow a Python lookup into SQL."
       },
       {
         "title": "Plugin-free",
-        "description": "Use one vimrc without a plugin manager or language server."
+        "description": "Use a single vimrc with Vim 8.2 or later."
       },
       {
         "title": "Corporate-safe",
-        "description": "Work offline on restricted workstations with Vim 8.2 or later."
+        "description": "Explore offline without running project code."
       }
     ]
+  },
+  "banner": {
+    "path": "docs/assets/docs-banner.jpg",
+    "alt": "A branching path rejoins beneath a golden sun over forested mountains."
   }
 }

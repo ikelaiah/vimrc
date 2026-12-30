@@ -1,16 +1,16 @@
 # Corporate-Safe Vim
 
-Learn an unfamiliar codebase with a single vimrc. The editor works offline on Vim 8.2 or later, without a plugin manager.
+[Try the guided demo](learning-a-codebase.md) to trace a customer lookup from Python to SQL, find a missing test and record your findings.
 
-![Guided exploration in Vim](../assets/guide.png)
+## Your first investigation
 
-## Try your first investigation
+1. [Install the configuration](installation.md) and open Vim from the project root. To practise without changing your setup, [use the bundled demo](learning-a-codebase.md).
+2. Press `Esc`, then `Space Pg` to open the guide. Press Space, uppercase P and lowercase g in sequence. Choose a step with Enter and return with q.
+3. Open a source file. Press `Space Pn` to [record a finding](notebook.md) and `Space PN` to revisit it.
 
-[Install the configuration](installation.md), open a source file and press **Space**, then uppercase **P**, then lowercase **g**. Choose a step with Enter. Press q to return.
+![The exploration guide open below the customer lookup in Vim](../assets/guide.png)
 
-[Follow a customer lookup from Python to SQL](learning-a-codebase.md) in the included demo. No database connection required.
-
-## What do you want to do?
+## Choose a task
 
 | Task | Start in Vim | Guide |
 | --- | --- | --- |
