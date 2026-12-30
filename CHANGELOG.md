@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [3.2.2] - 2026-12-30
+
+- Choose Classic, Paper, E-ink or Glassmorphic from the documentation style selector. Use Mode separately for System, Light or Dark.
+- Replace the default homepage cards with Vim workflows and check the rendered guides for missing styles and unrelated content. Vim settings and mappings are unchanged.
+
 ## [3.2.1] - 2026-12-30
 
 - Start with a task, follow the Python-to-SQL demo and search the [online guides](https://ikelaiah.github.io/vimrc/).
