@@ -149,6 +149,7 @@ function! s:Palette(dashboard) abort
     call add(l:items, ['Guided exploration', 'CorporateSafeGuide'])
     call add(l:items, ['Architecture evidence', 'CorporateSafeArchitecture'])
     call add(l:items, ['Exploration workspace', 'CorporateSafeWorkspace'])
+    let l:tasks = s:ProjectTasks()
     let l:title = a:dashboard ? 'Project: ' . s:ProjectRoot() : 'Command palette'
     if a:dashboard
         let l:title = &columns < 80 ? 'Project: ' . fnamemodify(s:ProjectRoot(), ':t') : l:title
@@ -157,20 +158,38 @@ function! s:Palette(dashboard) abort
                     \ ['Health', 'CorporateSafeHealth'], ['Keyboard shortcuts', 'CorporateSafeShortcuts']])
         " Lowercase f and r already filter and reset all pickers.
         let l:keys = ['F', 'c', 'P', 'a', 'J', 'b', 'm', 'R', 'u', 'o', 'g', 'x', 'w', 's', 'h', '?']
+        let l:task_count = len(l:tasks)
+        call extend(l:keys, map(copy(l:tasks), 'v:val[0]'))
+        call extend(l:items, map(l:tasks, 'v:val[1:]'))
         for l:i in range(len(l:items))
             let l:items[l:i][0] = '[' . l:keys[l:i] . '] ' . l:items[l:i][0]
         endfor
+    else
+        call extend(l:items, map(l:tasks, 'v:val[1:]'))
     endif
     call s:ProjectList(l:title, map(l:items, '{"label": v:val[0], "action": v:val[1]}'))
     if a:dashboard
+        let b:analysis_hint = 'Tab task view  f filter  r reset  Enter choose  q close'
+        let b:dashboard_rows = b:all_rows
+        let b:task_count = l:task_count
+        let b:task_view = 0
+        nnoremap <silent> <buffer> <Tab> :call <SID>ToggleTasks()<CR>
+        call s:FilterRows('')
         for l:i in range(len(l:items))
             execute 'nnoremap <silent> <buffer> ' . l:keys[l:i] . ' :call <SID>DashboardAction(' . l:i . ')<CR>'
         endfor
     endif
 endfunction
 
+function! s:ToggleTasks() abort
+    let b:task_view = !b:task_view
+    let b:all_rows = b:task_view ? b:dashboard_rows[-b:task_count:] : b:dashboard_rows
+    let b:analysis_hint = (b:task_view ? 'Tab all actions' : 'Tab task view') . '  f filter  r reset  Enter choose  q close'
+    call s:FilterRows('')
+endfunction
+
 function! s:DashboardAction(index) abort
-    let l:action = b:all_rows[a:index].action
+    let l:action = b:dashboard_rows[a:index].action
     let l:origin = b:picker_origin
     close
     if win_gotoid(l:origin)

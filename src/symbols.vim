@@ -44,6 +44,9 @@ function! s:Declaration(line, ext) abort
 endfunction
 
 function! s:AnalysisLines(path) abort
+    if exists('s:scan_lines') && has_key(s:scan_lines, a:path)
+        return s:scan_lines[a:path]
+    endif
     let l:size = getfsize(a:path)
     if l:size < 0 || l:size > get(g:, 'corporate_safe_analysis_max_bytes', 1048576)
                 \ || getftype(a:path) !=# 'file' || !s:InsideProject(a:path)
@@ -51,6 +54,10 @@ function! s:AnalysisLines(path) abort
     endif
     try
         let l:lines = readfile(a:path)
+        if exists('s:scan_lines') && l:size <= s:scan_budget && match(l:lines, "\n") < 0
+            let s:scan_lines[a:path] = l:lines
+            let s:scan_budget -= l:size
+        endif
         return match(l:lines, "\n") >= 0 ? [] : l:lines
     catch /^Vim\%((\a\+)\)\=:E/
         return []
